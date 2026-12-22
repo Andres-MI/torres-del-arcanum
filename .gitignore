@@ -1,0 +1,27 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Tests
+playwright-report/
+test-results/
+
+# Entorno y sistema
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# Documentación de diseño: se guarda fuera del repositorio
+*.md
+docs/
+fuentes/
+investigacion/
+.claude/agents/
