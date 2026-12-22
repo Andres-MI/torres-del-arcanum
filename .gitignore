@@ -19,8 +19,8 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Documentación de diseño: se guarda fuera del repositorio
-*.md
+# Documentación de diseño generada con Claude: se guarda fuera del repositorio
+CLAUDE.md
 docs/
 fuentes/
 investigacion/
