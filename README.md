@@ -3,14 +3,27 @@
 Juego de gestión en tiempo real: diriges una escuela de magia en la Europa medieval.
 Organiza el día de tus magos, copia hechizos en otras escuelas, recolecta ingredientes, cría e invoca criaturas, destila pociones y asciende hasta Archimago Supremo.
 
-> Estado: en diseño. Todavía no hay código jugable.
+> Estado: fase 1 jugable. Una escuela, sin rivales ni viajes todavía.
+
+## Probarlo
+```
+npm install
+npm run dev
+```
+En Ajustes hay un modo de prueba que adelanta el tiempo.
+
+| Orden | Qué hace |
+|---|---|
+| `npm test` | Pruebas del motor y de los colores |
+| `npm run sim -- 5 3` | Simula 5 años con 3 partidas por orientación |
+| `npm run build` | Genera la versión web en `dist/` |
 
 ## Plataformas
-Web instalable (PWA) para móvil y escritorio. Un jugador.
+Web para móvil y escritorio; instalable (PWA) más adelante. Un jugador.
 
-## Stack previsto
+## Stack
 - TypeScript
-- Motor de simulación determinista en un Web Worker
+- Motor de simulación determinista, sin dependencias (`src/engine`)
 - React + Vite
 - Guardado local en IndexedDB
 - Vitest y Playwright

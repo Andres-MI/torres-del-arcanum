@@ -1,0 +1,48 @@
+{
+  "figures": {
+    "nervioso":    { "stage": "recruit", "sex": "m" },
+    "despistado":  { "stage": "recruit", "sex": "m" },
+    "entusiasta":  { "stage": "recruit", "sex": "m" },
+    "aburrido":    { "stage": "recruit", "sex": "m" },
+    "curiosa":     { "stage": "recruit", "sex": "f" },
+    "novato":      { "stage": "settled", "sex": "any", "minAge": 0,  "maxAge": 35,  "skill": "dexterity" },
+    "estudiante":  { "stage": "settled", "sex": "any", "minAge": 0,  "maxAge": 40,  "skill": "scripts" },
+    "explosivo":   { "stage": "settled", "sex": "m",   "minAge": 0,  "maxAge": 40,  "skill": "erudition" },
+    "escoba":      { "stage": "settled", "sex": "any", "minAge": 0,  "maxAge": 40,  "skill": "vigor" },
+    "elemental":   { "stage": "settled", "sex": "m",   "minAge": 25, "maxAge": 999, "skill": "vigor" },
+    "botanica":    { "stage": "settled", "sex": "f",   "minAge": 18, "maxAge": 999, "skill": "dexterity" },
+    "ilusionista": { "stage": "settled", "sex": "m",   "minAge": 25, "maxAge": 999, "skill": "presence" },
+    "escribano":   { "stage": "settled", "sex": "m",   "minAge": 42, "maxAge": 999, "skill": "talent" },
+    "dormilon":    { "stage": "settled", "sex": "m",   "minAge": 42, "maxAge": 999, "skill": "erudition" },
+    "chiflado":    { "stage": "settled", "sex": "m",   "minAge": 42, "maxAge": 999, "skill": "talent" },
+    "tiempo":      { "stage": "archmage", "sex": "m" },
+    "cristal":     { "stage": "archmage", "sex": "f" }
+  },
+  "cloth": {
+    "azul":     ["2b3a66", "34508a", "45639a", "6488bd", "a3bcdc"],
+    "indigo":   ["232a5c", "2c3a7e", "34499a", "5470c8", "8fa8e8"],
+    "verde":    ["1f3d2b", "2f5630", "3b6b35", "6c9a3c", "aecb5a"],
+    "turquesa": ["123f4f", "1a5865", "1f6f7a", "3aa6a4", "86dccb"],
+    "granate":  ["4d1733", "6b1f3d", "8a2745", "c24a5c", "e08a86"],
+    "teja":     ["5e2018", "8c2a1c", "b0381f", "cf4a22", "f0812e"],
+    "ocre":     ["5a3a1e", "8a5a26", "b07a30", "d6a044", "f0cf7a"],
+    "pardo":    ["3a2220", "553326", "6a4029", "97643a", "c7944f"],
+    "violeta":  ["3b1f5c", "502a7a", "65349a", "9457c4", "c795e6"],
+    "gris":     ["2f3042", "474a5e", "666c80", "9aa0b0", "cfd2da"],
+    "noche":    ["191726", "23223d", "2f2e4a", "4a4a68", "7c7e9c"],
+    "oliva":    ["33381f", "4a5128", "646c32", "8c9446", "c2c57a"]
+  },
+  "hair": {
+    "castano":   ["3a2220", "4a2a26", "6a4029", "97643a"],
+    "negro":     ["17131d", "231d2b", "34303f", "545063"],
+    "rubio":     ["6b4520", "97682c", "c7944f", "e9cf92"],
+    "pelirrojo": ["4f1d14", "7c2f1b", "a94822", "d0733a"],
+    "cano":      ["555a6c", "7c8294", "a7acba", "d5d8df"]
+  },
+  "skin": {
+    "clara":   ["b5694d", "e09a6f", "f7c99b"],
+    "rosada":  ["b8604f", "e59a80", "fbd3b4"],
+    "tostada": ["8a4a35", "b87850", "dba473"],
+    "morena":  ["5e3226", "8a4f36", "b0734c"]
+  }
+}

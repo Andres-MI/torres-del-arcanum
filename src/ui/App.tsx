@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Command, GameState } from '../shared/types.ts';
+import { advance, apply, newGame, pendingTicks } from '../engine/game.ts';
+import { dateOf, seasonOf, moonOf, dayOf } from '../engine/core.ts';
+import { ERROR, MONTHS, MOON, SEASON, SLOTS } from './es.ts';
+import { erase, load, store, type Save } from './save.ts';
+import { Home } from './screens/Home.tsx';
+import { Mages } from './screens/Mages.tsx';
+import { Works } from './screens/Works.tsx';
+import { Stores } from './screens/Stores.tsx';
+import { Land } from './screens/Land.tsx';
+import { Library } from './screens/Library.tsx';
+import { Settings } from './screens/Settings.tsx';
+import { Start } from './screens/Start.tsx';
+import { Chronicle } from './screens/Chronicle.tsx';
+
+const SLOT_MS = 30 * 60 * 1000;
+export type Game = { s: GameState; act: (c: Command) => boolean; go: (tab: Tab) => void };
+export type Tab = 'home' | 'mages' | 'works' | 'stores' | 'land' | 'library' | 'settings';
+const TABS: [Tab, string][] = [['home', 'Escuela'], ['mages', 'Magos'], ['works', 'Obras'], ['stores', 'Almacén'], ['land', 'Campo'], ['library', 'Libros']];
+
+/** Pone la partida al día con las franjas que han pasado en tiempo real. */
+export function catchUp(save: Save, now: number): Save {
+  const n = pendingTicks(save.realMs, now);
+  if (!n) return save;
+  const state = structuredClone(save.state);
+  advance(state, n);
+  return { ...save, state, realMs: save.realMs + n * SLOT_MS };
+}
+
+export function App() {
+  const [save, setSave] = useState<Save | null | undefined>(undefined);
+  const [tab, setTab] = useState<Tab>('home');
+  const [reading, setReading] = useState(false);
+  const [toast, setToast] = useState('');
+  const ref = useRef(save);
+  const put = useCallback((v: Save) => {
+    ref.current = v; setSave(v);
+    store(v).catch(() => setToast('No se pudo guardar la partida en este dispositivo.'));
+  }, []);
+
+  useEffect(() => {
+    load().then((v) => {
+      if (!v) { ref.current = null; setSave(null); return; }
+      const next = catchUp(v, Date.now());
+      put(next);
+      setReading(next.state.chronicle.some((e) => e.tick >= next.seenTick));
+    }).catch(() => { ref.current = null; setSave(null); setToast('No se pudo leer la partida guardada.'); });
+  }, [put]);
+  useEffect(() => {
+    const tick = () => {
+      const v = ref.current;
+      if (!v) return;
+      const next = catchUp(v, Date.now());
+      if (next === v) return;
+      put(next);
+      if (next.state.tick - v.state.tick > 1) setReading(true);
+    };
+    const id = setInterval(tick, 10_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, [put]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(''), 3500);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  if (save === undefined) return null;
+  const message = <div role="status" className="toast" hidden={!toast}>{toast}</div>;
+  const begin = (state: GameState) => { put({ state, realMs: Date.now(), seenTick: state.tick }); setTab('home'); };
+  if (save === null) return <>{message}<Start onStart={(o) => begin(newGame({ ...o, seed: crypto.getRandomValues(new Int32Array(1))[0]! }))} /></>;
+
+  const s = save.state, d = dateOf(s.tick), day = dayOf(s);
+  const act = (c: Command) => {
+    const state = structuredClone(ref.current!.state), r = apply(state, c);
+    if (!r.ok) { setToast(ERROR[r.error] ?? 'No se puede hacer eso ahora.'); return false; }
+    put({ ...ref.current!, state });
+    return true;
+  };
+  const game: Game = { s, act, go: setTab };
+  const closeChronicle = () => { setReading(false); put({ ...ref.current!, seenTick: ref.current!.state.tick }); };
+  const skip = (ticks: number) => {
+    const state = structuredClone(ref.current!.state);
+    advance(state, ticks); put({ ...ref.current!, state }); setReading(true);
+  };
+  return (
+    <div className="app" data-slot={d.slot}>
+      <header>
+        <div>
+          <h1>{s.school}</h1>
+          <p>{d.day} de {MONTHS[d.month - 1]} de {d.year}. {SLOTS[d.slot]}, {SEASON[seasonOf(day)].toLowerCase()}, {MOON[moonOf(day)]}</p>
+        </div>
+        <div className="purse"><b>{Math.floor(s.gold).toLocaleString('es')}</b> oro</div>
+        <button className="quiet" onClick={() => setTab('settings')}>Ajustes</button>
+      </header>
+      <main key={tab}>
+        {tab === 'home' && <Home {...game} openChronicle={() => setReading(true)} />}
+        {tab === 'mages' && <Mages {...game} />}
+        {tab === 'works' && <Works {...game} />}
+        {tab === 'stores' && <Stores {...game} />}
+        {tab === 'land' && <Land {...game} />}
+        {tab === 'library' && <Library {...game} />}
+        {tab === 'settings' && <Settings s={s} skip={skip} onImport={begin} onError={setToast} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
+      </main>
+      <nav>{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>)}</nav>
+      {reading && <Chronicle s={s} since={save.seenTick} onClose={closeChronicle} />}
+      {message}
+    </div>
+  );
+}

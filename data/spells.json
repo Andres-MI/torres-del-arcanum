@@ -1,0 +1,15 @@
+{
+  "prime":        { "levels": 4 },
+  "healing":      { "levels": 2 },
+  "growth":       { "levels": 2 },
+  "preservation": { "levels": 2 },
+  "architecture": { "levels": 2 },
+  "pocketDormitory": { "levels": 4, "expands": "dormitory" },
+  "pocketGranary":   { "levels": 4, "expands": "granary" },
+  "pocketWarehouse": { "levels": 4, "expands": "materials" },
+  "pocketPens":      { "levels": 4, "expands": "pens" },
+  "pocketCellar":    { "levels": 4, "expands": "cellar" },
+  "presence":     { "levels": 2 },
+  "offering":     { "levels": 3 },
+  "tongues":      { "levels": 2 }
+}

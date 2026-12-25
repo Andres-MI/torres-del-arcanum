@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import type { Game } from '../App.tsx';
+import type { Mage, Skill } from '../../shared/types.ts';
+import { SLOTS as PER_DAY, ageOf, dateOf, dayOf, usable } from '../../engine/core.ts';
+import { dietOf } from '../../engine/daily.ts';
+import { maxHealth } from '../../engine/mages.ts';
+import { FOOD, ILL, MONTHS, RANK, SKILL, SKILL_USE } from '../es.ts';
+import { Bar } from '../Bar.tsx';
+import { Sheet } from '../Sheet.tsx';
+import { Figure } from '../sprites/Figure.tsx';
+
+const date = (day: number) => { const d = dateOf(day * PER_DAY); return `${d.day} de ${MONTHS[d.month - 1]} de ${d.year}`; };
+
+/** Ficha de un mago. */
+export function Profile({ s, act, m, onClose }: Pick<Game, 's' | 'act'> & { m: Mage; onClose: () => void }) {
+  const [leaving, setLeaving] = useState(false), day = dayOf(s), g = m.sex === 'f' ? 1 : 0;
+  const potion = (id: string) => Math.floor(usable(s, id));
+  return (
+    <Sheet title={m.name} onClose={onClose}>
+      <div className="card"><Figure look={m.look} scale={2} label={m.name} />
+        <dl><dt>Rango</dt><dd>{RANK[m.rank][g]}</dd><dt>Edad</dt><dd>{ageOf(m, day)} años</dd><dt>Nacimiento</dt><dd>{date(m.birthDay)}</dd><dt>Ingreso</dt><dd>{date(m.joinedDay)}</dd><dt>Hoy come</dt><dd>{FOOD[dietOf(m)]}</dd></dl></div>
+      {m.enlightened && <p className="busy">Ha alcanzado la iluminación.</p>}
+      {m.illness && <p className="warn">{ILL[m.illness.level]}, {m.illness.days} días.</p>}
+      <div className="pair"><Bar label="Salud" value={m.health} max={maxHealth(m, day)} /><Bar label="Foco" value={m.focus} max={100} /></div>
+      <div className="skills">{(Object.keys(SKILL) as Skill[]).map((k) => <div key={k}><Bar label={SKILL[k]} value={m.skills[k]} max={100} plain /><small>{SKILL_USE[k]}</small></div>)}</div>
+      <div className="row">
+        <button disabled={potion('healthPotion') < 1} onClick={() => act({ type: 'usePotion', potion: 'healthPotion', mageId: m.id })}>Dar poción de salud ({potion('healthPotion')})</button>
+        <button disabled={potion('focusElixir') < 1} onClick={() => act({ type: 'usePotion', potion: 'focusElixir', mageId: m.id })}>Dar elixir de foco ({potion('focusElixir')})</button>
+      </div>
+      {m.rank !== 'archmage' && <><label>Copiar su horario de<select value="" onChange={(e) => { const from = s.mages.find((x) => x.id === Number(e.target.value)); if (from) act({ type: 'setSchedule', mageIds: [m.id], schedule: from.schedule }); }}><option value="">Elegir mago</option>{s.mages.filter((x) => x.id !== m.id && x.rank !== 'archmage').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <button className="danger" onClick={() => { if (!leaving) setLeaving(true); else if (act({ type: 'expel', mageId: m.id })) onClose(); }}>{leaving ? 'Confirmar expulsión: baja el foco de todos' : 'Expulsar'}</button></>}
+    </Sheet>
+  );
+}

@@ -1,0 +1,16 @@
+{
+  "wood":         { "task": "chop",    "out": 8 },
+  "fish":         { "task": "fish",    "out": 3 },
+  "stone":        { "task": "mine",    "out": 6 },
+  "crystal":      { "task": "mine",    "out": 0.6 },
+  "flour":        { "task": "grind",   "out": 10, "in": { "cereal": 10 } },
+  "dust":         { "task": "grind",   "out": 10, "in": { "crystal": 5 } },
+  "bread":        { "task": "cook",    "out": 6,  "in": { "flour": 6, "water": 3 } },
+  "cheese":       { "task": "cook",    "out": 1,  "in": { "milk": 4 } },
+  "parchment":    { "task": "craft",   "out": 1,  "in": { "hide": 1 } },
+  "ink":          { "task": "craft",   "out": 4,  "in": { "galls": 2, "dust": 1 } },
+  "flask":        { "task": "craft",   "out": 5,  "in": { "stone": 2, "wood": 1 } },
+  "healthPotion": { "task": "distill", "out": 3,  "in": { "herbs": 2, "honey": 1, "water": 1, "flask": 3 }, "erudition": 20 },
+  "focusElixir":  { "task": "distill", "out": 2,  "in": { "moonflower": 1, "moss": 2, "water": 1, "flask": 2 }, "erudition": 35 },
+  "growthTonic":  { "task": "distill", "out": 2,  "in": { "herbs": 3, "dust": 1, "flask": 2 }, "erudition": 25 }
+}

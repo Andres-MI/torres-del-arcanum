@@ -1,0 +1,203 @@
+/** Ejecución de las tareas de una franja (§6-§10). */
+import type { GameState, Mage, Task } from '../shared/types.ts';
+import { B, CREATURES, CROPS, GATHERING, RECIPES, SEASONS, SPELLS, TASKS } from './data.ts';
+import { SLOTS, add, chance, dayOf, hasBook, levelOf, log, moonOf, random, seasonOf, spell, take, usable, whole } from './core.ts';
+import { canWork, effort, focusFactor, healthFactor, maxHealth, skillFactor, train } from './mages.ts';
+
+const buildingBonus = (s: GameState, id: string | undefined): number => 1 + B.building.bonus * (Math.max(1, id ? levelOf(s, id) : 1) - 1);
+
+/** ¿Puede este mago tener esta tarea en su horario? Devuelve el motivo si no. */
+export function taskError(s: GameState, m: Mage, t: Task): string | null {
+  const def = TASKS[t.kind];
+  if (!def) return 'unknown-task';
+  if (def.archmageOnly && m.rank !== 'archmage') return 'archmage-only';
+  if (m.rank === 'apprentice' && !def.apprentice) return 'not-for-apprentices';
+  if (m.rank === 'archmage' && t.kind === 'copy') return 'archmage-cannot-copy';
+  if (def.building && levelOf(s, def.building) < 1) return 'missing-building';
+  if (def.args && !def.args.includes(t.arg ?? '')) return 'bad-argument';
+  if (t.kind === 'copy') {
+    const [id, n] = (t.arg ?? '').split(':'), level = Number(n);
+    if (!id || !SPELLS[id] || !(level >= 1 && level <= SPELLS[id].levels)) return 'bad-argument';
+  }
+  return null;
+}
+/** Requisitos del copista por nivel (§8.1). */
+export const canCopy = (m: Mage, level: number): boolean => {
+  const c = B.copy, i = level - 1, k = m.skills;
+  return k.talent >= c.talent[i]! && k.talent + k.dexterity > c.talentDexterity[i]! && k.erudition >= c.erudition[i]!;
+};
+
+export function runSlot(s: GameState): void {
+  const slot = s.tick % SLOTS, day = dayOf(s), busy: Record<string, number> = {};
+  const jobs = s.mages.map((m) => [m, m.schedule[slot]] as const).filter(([m, t]) => t && canWork(m, day) && !taskError(s, m, t)) as [Mage, Task][];
+  const gatherers = jobs.filter(([, t]) => t.kind === 'gather').length;
+  for (const [m, t] of jobs) {
+    const def = TASKS[t.kind], cap = def.slots ?? (def.perLevel ? def.perLevel * levelOf(s, def.building!) : Infinity);
+    const key = def.building && def.perLevel ? def.building : t.kind;
+    if ((busy[key] ?? 0) >= cap) continue;
+    if (!perform(s, m, t, gatherers)) continue;
+    busy[key] = (busy[key] ?? 0) + 1;
+    train(m, t.kind, def.skill);
+    m.done.push(t.kind);
+  }
+}
+
+/** Devuelve false si no pudo trabajar (sin material, sin parcela…). */
+function perform(s: GameState, m: Mage, t: Task, gatherers: number): boolean {
+  switch (t.kind) {
+    case 'lead': case 'meditate': return true;
+    case 'gather': return gather(s, m, gatherers);
+    case 'garden': return garden(s, m, t.arg);
+    case 'tend': return tend(s, m);
+    case 'copy': return copy(s, m, t.arg!);
+    case 'restore': return restore(s, m);
+    case 'heal': return heal(s, m);
+    case 'chop': return produce(s, m, t, 'wood');
+    case 'fish': return produce(s, m, t, 'fish');
+    default: return produce(s, m, t, t.arg!);
+  }
+}
+
+function produce(s: GameState, m: Mage, t: Task, product: string): boolean {
+  const def = TASKS[t.kind], r = RECIPES[product]!;
+  if (r.erudition && m.skills.erudition < r.erudition) return false;
+  let amount = r.out * effort(m, def.skill!) * buildingBonus(s, def.building);
+  if (r.in) {
+    // Con pocos ingredientes se hace solo la parte que dan de sí.
+    for (const [p, q] of Object.entries(r.in)) amount = Math.min(amount, (usable(s, p) / q) * r.out);
+    if (amount <= 1e-6) return false;
+    for (const [p, q] of Object.entries(r.in)) take(s, p, (amount / r.out) * q);
+  }
+  const stars = t.kind === 'distill' ? Math.max(1, Math.min(5, Math.round((m.skills.erudition + m.skills.talent) / 40))) : 0;
+  const n = whole(s, product, amount);
+  if (n) add(s, product, n, stars);
+  return true;
+}
+
+function gather(s: GameState, m: Mage, gatherers: number): boolean {
+  const g = B.gather, day = dayOf(s), season = seasonOf(day), i = SEASONS.indexOf(season), moon = moonOf(day);
+  const finds = g.base * effort(m, 'dexterity') * (s.forest / 100);
+  const n = Math.floor(finds) + (chance(s, finds % 1) ? 1 : 0);
+  const table = GATHERING.filter((f) => f.weights[i]! > 0 && (!f.moon || f.moon === moon));
+  const sum = table.reduce((a, f) => a + f.weights[i]!, 0);
+  for (let k = 0; k < n; k++) {
+    let r = random(s) * sum;
+    const f = table.find((x) => (r -= x.weights[i]!) < 0) ?? table[0]!;
+    const q = whole(s, `gather.${f.product}`, f.amount ?? 1);
+    if (q) add(s, f.product, q);
+    if (f.moon) log(s, 2, 'gather.rare', { name: m.name, product: f.product });
+  }
+  s.forest = Math.max(g.min, s.forest - g.drain);
+  if (chance(s, gatherers > 1 ? g.accidentGroup : g.accident)) {
+    m.health -= season === 'winter' ? g.accidentWinter : g.accidentHealth;
+    log(s, 2, 'gather.accident', { name: m.name });
+  }
+  return true;
+}
+
+/** Con `arg` trabaja en esa parcela, o en el prado si es "hay"; sin él, en la que más lo necesite. */
+function garden(s: GameState, m: Mage, arg?: string): boolean {
+  const g = B.garden, day = dayOf(s), season = seasonOf(day), work = effort(m, 'vigor');
+  if (arg === 'hay') {
+    if (season === 'winter') return false;
+    const n = whole(s, 'hay', g.hayPerSlot * work);
+    if (n) add(s, 'hay', n);
+    return true;
+  }
+  const able = (i: number): number => {
+    const p = s.plots[i];
+    if (!p?.crop) return 0;
+    if (p.phase === 'harvest') return 4;
+    if (p.phase === 'growing') return p.caredToday ? 0 : 3;
+    if (!CROPS[p.crop]!.seasons.includes(season)) return 0;
+    return p.phase === 'sowing' ? 2 : usable(s, 'seeds') >= g.sowSeeds ? 1 : 0;
+  };
+  const options = arg === undefined ? s.plots.map((_, i) => i) : [Number(arg)];
+  const i = options.filter(able).sort((a, b) => able(b) - able(a))[0];
+  if (i === undefined) return false;
+  const p = s.plots[i]!, crop = CROPS[p.crop!]!;
+  if (p.phase === 'growing') { p.caredToday = true; return true; }
+  if (p.phase === 'empty') { take(s, 'seeds', g.sowSeeds); p.phase = 'sowing'; p.progress = 0; }
+  p.progress += work;
+  if (p.phase === 'sowing' && p.progress >= g.sowSlots) Object.assign(p, { phase: 'growing', progress: 0, days: 0, cared: 0, bonus: 0 });
+  else if (p.phase === 'harvest' && p.progress >= g.harvestSlots) {
+    const oxen = s.creatures.filter((c) => c.kind === 'stoneOx' && day - c.born >= CREATURES.stoneOx!.adult).length;
+    const care = p.days ? p.cared / p.days : 1;
+    const qty = Math.round(crop.yield * (0.5 + 0.5 * care) * (1 + 0.15 * spell(s, 'growth') + p.bonus + g.oxBonus * Math.min(g.oxMax, oxen)));
+    const seeds = Math.round(qty * (crop.seedShare ?? 0));
+    if (seeds) add(s, 'seeds', seeds);
+    const kept = add(s, p.crop!, qty - seeds);
+    log(s, 2, 'garden.harvest', { product: p.crop!, qty: kept });
+    Object.assign(p, { phase: 'empty', progress: 0, days: 0, cared: 0, bonus: 0 });
+  }
+  return true;
+}
+
+/** Fuera de Cénit solo se hace compañía a los animales; en Cénit comen (§9.1). */
+function tend(s: GameState, m: Mage): boolean {
+  if (!s.creatures.length) return false;
+  if (s.tick % SLOTS !== 1) return true;
+  let left = Math.floor(B.creatures.perKeeper * skillFactor(m.skills.dexterity, m.skills.dexterity) * healthFactor(m));
+  for (const c of [...s.creatures].sort((a, b) => b.hungry - a.hungry || a.id - b.id)) {
+    if (!left) break;
+    if (c.fedToday) continue;
+    const feed = Object.entries(CREATURES[c.kind]!.feed);
+    if (!feed.every(([p, q]) => usable(s, p) >= q)) continue;
+    feed.forEach(([p, q]) => take(s, p, q));
+    c.fedToday = true; left--;
+  }
+  return true;
+}
+
+function copy(s: GameState, m: Mage, arg: string): boolean {
+  const c = B.copy, [id, n] = arg.split(':') as [string, string], level = Number(n);
+  if (!canCopy(m, level) || (level > 1 && !hasBook(s, id, level - 1))) return false;
+  let book = s.books.find((b) => b.spell === id && b.level === level);
+  if (book && book.pages >= book.total) return false;
+  if (!book && s.books.length >= B.capacity.library * levelOf(s, 'library')) return false;
+  const script = m.script === 'latin' ? 1 : 0.3 + (0.7 * Math.min(100, m.skills.scripts + 10 * spell(s, 'tongues'))) / 100;
+  const total = c.pages[level - 1]!, left = total - (book?.pages ?? 0);
+  let pages = Math.min(left, c.pagesPerSlot * effort(m, 'talent') * buildingBonus(s, 'library') * script);
+  for (const p of ['parchment', 'ink', 'quill'] as const) pages = Math.min(pages, (usable(s, p) / c[p]) * c.perPages);
+  if (pages <= 1e-6) return false;
+  for (const p of ['parchment', 'ink', 'quill'] as const) take(s, p, (pages / c.perPages) * c[p]);
+  if (!book) { book = { spell: id, level, pages: 0, total, condition: 100 }; s.books.push(book); }
+  book.pages += pages;
+  if (book.total - book.pages < 1e-6) {
+    book.pages = book.total;
+    log(s, 3, 'book.done', { name: m.name, spell: id, level });
+  }
+  return true;
+}
+
+function restore(s: GameState, m: Mage): boolean {
+  const book = s.books.filter((b) => b.pages >= b.total && b.condition <= 100 - B.copy.restore).sort((a, b) => a.condition - b.condition)[0];
+  if (!book || usable(s, 'parchment') < 1 || usable(s, 'ink') < 1) return false;
+  take(s, 'parchment', 1); take(s, 'ink', 1);
+  book.condition = Math.min(100, book.condition + B.copy.restore * focusFactor(m.focus));
+  return true;
+}
+
+export const healerSkill = (s: GameState, m: Mage): number =>
+  (0.5 * m.skills.erudition + 0.3 * m.skills.talent + 0.2 * m.skills.dexterity) * (1 + 0.25 * spell(s, 'healing'));
+
+function heal(s: GameState, m: Mage): boolean {
+  const h = B.health, day = dayOf(s);
+  const patient = s.mages.filter((p) => p !== m && p.illness).sort((a, b) => a.health / maxHealth(a, day) - b.health / maxHealth(b, day))[0];
+  if (!patient) return false;
+  const e = healerSkill(s, m);
+  if (e > h.healerMin) {
+    patient.health = Math.min(maxHealth(patient, day), patient.health + h.healerHeal);
+    if (chance(s, e / h.cureDivisor)) cure(s, patient);
+  } else if (chance(s, h.healerHarm)) {
+    patient.health -= h.healerHeal;
+    log(s, 2, 'heal.harm', { name: m.name, patient: patient.name });
+  }
+  return true;
+}
+/** Curado: vuelve al menos al umbral de la salud normal, para no recaer al día siguiente. */
+export function cure(s: GameState, m: Mage): void {
+  m.illness = null;
+  m.health = Math.max(m.health, Math.ceil(maxHealth(m, dayOf(s)) * B.health.mild.below) + 2);
+  log(s, 2, 'mage.cured', { name: m.name });
+}

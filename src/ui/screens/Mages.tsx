@@ -1,0 +1,56 @@
+import { useState } from 'react';
+import type { Game } from '../App.tsx';
+import type { GameState, Mage, Schedule, Skill, Task, TaskKind } from '../../shared/types.ts';
+import { ageOf, dayOf, hasBook } from '../../engine/core.ts';
+import { maxHealth } from '../../engine/mages.ts';
+import { canCopy, taskError } from '../../engine/tasks.ts';
+import { SPELLS, TASKS } from '../../engine/data.ts';
+import { ILL, RANK, SKILL, SLOTS, taskName } from '../es.ts';
+import { Figure } from '../sprites/Figure.tsx';
+import { Sheet } from '../Sheet.tsx';
+import { Bar } from '../Bar.tsx';
+import { Profile } from './Profile.tsx';
+
+function options(s: GameState, m: Mage): Task[] {
+  const list: Task[] = [];
+  for (const kind of Object.keys(TASKS) as TaskKind[]) {
+    if (kind === 'copy') for (const [id, d] of Object.entries(SPELLS)) {
+      const level = Array.from({ length: d.levels }, (_, i) => i + 1).find((n) => !hasBook(s, id, n));
+      if (level && canCopy(m, level)) list.push({ kind, arg: `${id}:${level}` });
+    } else if (TASKS[kind].args) for (const arg of TASKS[kind].args!) list.push({ kind, arg });
+    else { list.push({ kind }); if (kind === 'garden') list.push({ kind, arg: 'hay' }); }
+  }
+  return list.filter((t) => !taskError(s, m, t));
+}
+export function Mages({ s, act }: Game) {
+  const [slot, setSlot] = useState<{ id: number; i: number } | null>(null), [open, setOpen] = useState<number | null>(null);
+  const [view, setView] = useState<'cards' | 'tasks'>('cards');
+  const day = dayOf(s), m = s.mages.find((x) => x.id === slot?.id), who = s.mages.find((x) => x.id === open);
+  const choose = (tasks: Schedule) => { if (act({ type: 'setSchedule', mageIds: [m!.id], schedule: tasks })) setSlot(null); };
+  const change = (t: Task | null) => choose(m!.schedule.map((x, k) => (k === slot!.i ? t : x)) as Schedule);
+  return (
+    <>
+      <h2>Magos</h2>
+      <div className="row" role="group" aria-label="Qué ver"><button aria-pressed={view === 'cards'} onClick={() => setView('cards')}>Fichas</button><button aria-pressed={view === 'tasks'} onClick={() => setView('tasks')}>Trabajos</button></div>
+      {view === 'cards' && <div className="cards">{s.mages.map((x) => (
+        <button key={x.id} className="mini" onClick={() => setOpen(x.id)}>
+          <b>{x.name}</b><Figure look={x.look} label="" />
+          <span>{RANK[x.rank][x.sex === 'f' ? 1 : 0]}, {ageOf(x, day)} años{x.illness && <em className="warn">. {ILL[x.illness.level]}</em>}</span>
+          <Bar label="Salud" value={x.health} max={maxHealth(x, day)} /><Bar label="Foco" value={x.focus} max={100} />
+          <span className="six">{(Object.keys(SKILL) as Skill[]).map((k) => <Bar key={k} label={SKILL[k]} value={x.skills[k]} max={100} plain />)}</span>
+        </button>))}</div>}
+      {view === 'tasks' && <><p className="note">Toca una franja para cambiar la tarea, o a un mago para ver su ficha. Con menos de dos meditaciones al día, el foco baja.</p>
+      <div className="mages">{s.mages.map((x) => (
+        <article key={x.id} className="mage">
+          <button className="portrait" onClick={() => setOpen(x.id)}><Figure look={x.look} label="" /><span><b>{x.name}</b><small>{RANK[x.rank][x.sex === 'f' ? 1 : 0]}{!x.settled && ', sin oficio aún'}{x.illness && `. ${ILL[x.illness.level]}`}</small></span></button>
+          <div className="bars"><Bar label="Foco" value={x.focus} max={100} /><Bar label="Salud" value={x.health} max={maxHealth(x, day)} /></div>
+          <div className="slots">{x.schedule.map((t, i) => <button key={i} data-empty={!t || undefined} data-now={i === s.tick % 4 || undefined} onClick={() => setSlot({ id: x.id, i })}><small>{SLOTS[i]}</small>{taskName(t)}</button>)}</div>
+        </article>))}</div></>}
+      {m && slot && <Sheet title={`${m.name.split(' ')[0]}, ${SLOTS[slot.i]}`} onClose={() => setSlot(null)}>
+        <div className="options"><button onClick={() => change(null)}>Nada</button>{options(s, m).map((t) => { const sk = TASKS[t.kind].skill; return <button key={taskName(t)} onClick={() => change(t)}>{taskName(t)}{sk && <small>{SKILL[sk]} {Math.round(m.skills[sk])}</small>}</button>; })}</div>
+        <p className="note">Solo aparecen las tareas que puede hacer con los edificios actuales. Si falta material o sitio, esa franja se pierde.</p>
+      </Sheet>}
+      {who && <Profile s={s} act={act} m={who} onClose={() => setOpen(null)} />}
+    </>
+  );
+}

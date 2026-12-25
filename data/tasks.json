@@ -1,0 +1,17 @@
+{
+  "lead":     { "skill": "presence",  "diet": "bread",     "archmageOnly": true },
+  "meditate": { "skill": null,        "diet": "bread",     "building": "meditationHall", "perLevel": 10, "apprentice": true },
+  "chop":     { "skill": "vigor",     "diet": "meat",      "apprentice": true },
+  "fish":     { "skill": "dexterity", "diet": "fruit",     "apprentice": true },
+  "gather":   { "skill": "dexterity", "diet": "fruit",     "apprentice": true },
+  "mine":     { "skill": "vigor",     "diet": "meat",      "args": ["stone", "crystal"] },
+  "garden":   { "skill": "vigor",     "diet": "porridge",  "apprentice": true, "building": "garden" },
+  "tend":     { "skill": "dexterity", "diet": "porridge",  "apprentice": true, "building": "pens" },
+  "grind":    { "skill": "dexterity", "diet": "vegetable", "apprentice": true, "building": "mill", "perLevel": 1, "args": ["flour", "dust"] },
+  "cook":     { "skill": "dexterity", "diet": "vegetable", "apprentice": true, "building": "kitchen", "args": ["bread", "cheese"] },
+  "distill":  { "skill": "erudition", "diet": "eggs",      "building": "laboratory", "perLevel": 1, "args": ["healthPotion", "focusElixir", "growthTonic"] },
+  "craft":    { "skill": "dexterity", "diet": "vegetable", "building": "workshop", "perLevel": 2, "args": ["parchment", "ink", "flask"] },
+  "copy":     { "skill": "talent",    "diet": "legume",    "building": "library", "perLevel": 2 },
+  "restore":  { "skill": "talent",    "diet": "legume",    "building": "library", "perLevel": 2 },
+  "heal":     { "skill": "erudition", "diet": "cheese",    "building": "infirmary", "slots": 1 }
+}

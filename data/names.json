@@ -1,0 +1,8 @@
+{
+  "castile-aragon": {
+    "script": "latin",
+    "m": ["Bernat", "Guillem", "Ramón", "Pedro", "Sancho", "García", "Íñigo", "Nuño", "Gonzalo", "Rodrigo", "Martín", "Diego", "Lope", "Álvaro", "Berenguer", "Arnau", "Domingo", "Munio", "Velasco", "Ordoño", "Galindo", "Fortún", "Tello", "Beltrán"],
+    "f": ["Urraca", "Elvira", "Sancha", "Teresa", "Mencía", "Toda", "Jimena", "Constanza", "Leonor", "Estefanía", "Berenguela", "Aldonza", "Ermesenda", "Guisla", "Oria", "Violante", "Inés", "Dulce"],
+    "places": ["Vic", "Jaca", "Soria", "Burgos", "Ávila", "Huesca", "Lleida", "Girona", "Zamora", "Toro", "Sepúlveda", "Nájera", "Tarazona", "Calatayud", "Daroca", "Medina", "Osma", "Cuéllar", "Ripoll", "Besalú", "Cardona", "Segovia"]
+  }
+}

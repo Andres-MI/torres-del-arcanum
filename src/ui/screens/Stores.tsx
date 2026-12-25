@@ -1,0 +1,23 @@
+import { useState } from 'react';
+import type { Game } from '../App.tsx';
+import { buyPrice, sellPrice } from '../../engine/game.ts';
+import { dayOf, room, total, usable } from '../../engine/core.ts';
+import { PRODUCTS } from '../../engine/data.ts';
+import { PRODUCT, STORE } from '../es.ts';
+
+const price = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 1 });
+export function Stores({ s, act }: Game) {
+  const [qty, setQty] = useState(10), day = dayOf(s);
+  return (
+    <><h2>Almacén y mercado</h2>
+      <div className="row steps" role="group" aria-label="Cantidad por operación">{[1, 10, 100].map((n) => <button key={n} aria-pressed={qty === n} onClick={() => setQty(n)}>De {n} en {n}</button>)}</div>
+      {(Object.keys(STORE) as (keyof typeof STORE)[]).map((store) => (
+        <section key={store}><h3>{STORE[store]}</h3><ul className="goods">{Object.keys(PRODUCTS).filter((p) => PRODUCTS[p]!.store === store).map((p) => {
+          const have = Math.floor(total(s, p)), use = Math.floor(usable(s, p)), next = (s.store[p] ?? []).reduce((t, l) => Math.min(t, l.expires ?? Infinity), Infinity);
+          const cost = Math.ceil(buyPrice(p) * qty);
+          return <li key={p} data-off={!have || undefined}><div><b>{PRODUCT[p]}</b><small>{have.toLocaleString('es')}{use < have && ` (${have - use} madurando)`}{have > 0 && next < Infinity && `, caduca en ${next - day} ${next - day === 1 ? 'día' : 'días'}`}</small></div>
+            <button disabled={s.gold < cost || room(s, p) < qty} onClick={() => act({ type: 'buy', product: p, qty })}>Comprar<small>{price(cost)}</small></button>
+            <button disabled={use < qty} onClick={() => act({ type: 'sell', product: p, qty })}>Vender<small>{price(Math.floor(sellPrice(p) * qty))}</small></button></li>;
+        })}</ul></section>))}</>
+  );
+}

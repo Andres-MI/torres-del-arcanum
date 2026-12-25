@@ -1,0 +1,20 @@
+{
+  "tower":          { "max": 4, "cost": [2000, 1000, 1000, 200, 100], "days": 750, "initial": true },
+  "meditationHall": { "max": 4, "cost": [800, 300, 600, 50, 20],      "days": 30,   "initial": true },
+  "stoneGarden":    { "max": 3, "cost": [600, 100, 800, 0, 20],       "days": 120,  "initial": true },
+  "dormitory":      { "max": 5, "cost": [1000, 800, 500, 100, 0],     "days": 10,   "initial": true },
+  "kitchen":        { "max": 3, "cost": [800, 400, 400, 150, 0],      "days": 10,   "initial": true },
+  "refectory":      { "max": 3, "cost": [600, 500, 200, 50, 0],       "days": 10,   "initial": true },
+  "garden":         { "max": 6, "cost": [300, 100, 50, 20, 0],        "days": 3,    "initial": true, "freeUpkeep": true },
+  "granary":        { "max": 4, "cost": [1000, 500, 800, 200, 0],     "days": 10 },
+  "pens":           { "max": 4, "cost": [1000, 1000, 800, 100, 0],    "days": 10 },
+  "mill":           { "max": 3, "cost": [1500, 1000, 500, 300, 0],    "days": 20 },
+  "laboratory":     { "max": 4, "cost": [2000, 600, 600, 400, 100],   "days": 30 },
+  "cellar":         { "max": 3, "cost": [500, 200, 200, 200, 0],      "days": 12 },
+  "warehouse":      { "max": 4, "cost": [500, 200, 200, 200, 0],      "days": 12 },
+  "library":        { "max": 4, "cost": [4500, 1000, 1000, 500, 100], "days": 10 },
+  "workshop":       { "max": 3, "cost": [1200, 800, 400, 300, 0],     "days": 20 },
+  "infirmary":      { "max": 3, "cost": [3500, 2000, 900, 800, 50],   "days": 60 },
+  "hearth":         { "max": 2, "cost": [2500, 1000, 800, 800, 0],    "days": 180 },
+  "mausoleum":      { "max": 3, "cost": [800, 200, 1000, 100, 0],     "days": 30 }
+}

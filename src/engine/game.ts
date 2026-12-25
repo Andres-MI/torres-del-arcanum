@@ -1,0 +1,181 @@
+/** Entrada del motor: crear partida, avanzar el tiempo y aplicar órdenes del jugador. */
+import type { Command, CommandResult, GameState, Orientation } from '../shared/types.ts';
+import { B, BUILDINGS, CREATURES, CROPS, PRODUCTS } from './data.ts';
+import { SLOTS, add, dayOf, hasBook, log, penRoom, room, take, usable } from './core.ts';
+import { createMage, crown, maxHealth } from './mages.ts';
+import { runSlot, taskError } from './tasks.ts';
+import { closeDay, newPlot } from './daily.ts';
+import { resolve } from './events.ts';
+import { updateScore } from './score.ts';
+
+export type NewGame = { school: string; seed: number; orientation: Orientation; region?: string };
+
+export function newGame({ school, seed, orientation, region = 'castile-aragon' }: NewGame): GameState {
+  const s: GameState = {
+    version: 1, seed, rng: seed | 0, tick: 0, nextId: 1, school, region, orientation, gold: B.start.gold,
+    mages: [], graves: [], store: {}, carry: {}, buildings: {}, plots: [newPlot()], creatures: [], separated: [], books: [],
+    forest: 100, villagers: 0, tithePenaltyUntil: 0, guards: B.guards.count,
+    event: null, lastEventDay: 0, lastVillageDay: 0, lastRecruitDay: 0, recruitBlockedUntil: 0, successionBy: null,
+    score: 0, schoolLevel: 1, chronicle: [],
+  };
+  const build = (id: string, level = 1) => { s.buildings[id] = { level, condition: 100, work: null }; };
+  for (const id in BUILDINGS) build(id, BUILDINGS[id]!.initial ? 1 : 0);
+  const boss = createMage(s, 'archmage', true, [45, 59]);
+  boss.schedule = [{ kind: 'lead' }, { kind: 'lead' }, { kind: 'meditate' }, { kind: 'meditate' }];
+  for (const v of ['talent', 'vigor', undefined] as const) createMage(s, 'mage', true, [20, 45], v);
+  createMage(s, 'apprentice', false, [14, 18]);
+
+  for (const p of ['wood', 'stone', 'iron', 'water']) add(s, p, B.start.materials);
+  add(s, 'crystal', B.start.crystal);
+  // 30 días de comida, repartidos en productos que aguantan más o menos.
+  const rations = B.start.foodDays * s.mages.length;
+  add(s, 'cereal', Math.round(rations * 0.4)); add(s, 'legume', Math.round(rations * 0.3)); add(s, 'fruit', Math.round(rations * 0.15)); add(s, 'bread', Math.round(rations * 0.15));
+
+  if (orientation === 'scribes') {
+    build('library');
+    s.books.push({ spell: 'prime', level: 1, pages: B.copy.pages[0]!, total: B.copy.pages[0]!, condition: 100 });
+    add(s, 'parchment', 10); add(s, 'ink', 10); add(s, 'quill', 4);
+  } else if (orientation === 'herbalists') {
+    build('garden', 2); s.plots.push(newPlot()); build('laboratory');
+    add(s, 'seeds', 40);
+  } else {
+    build('pens');
+    const herd = (kind: string, females: number, males: number) => {
+      for (let i = 0; i < females + males; i++) s.creatures.push({ id: s.nextId++, kind, sex: i < females ? 'f' : 'm', born: -CREATURES[kind]!.adult, hungry: 0, lastBirth: 0, fedToday: false });
+    };
+    herd('emberHen', 5, 1); herd('mossGoat', 1, 1);
+    add(s, 'seeds', 200); add(s, 'hay', 120);
+  }
+  updateScore(s);
+  log(s, 3, 'school.founded', { school });
+  return s;
+}
+
+/** Avanza `ticks` franjas de 30 minutos. Modifica la partida. */
+export function advance(s: GameState, ticks: number): void {
+  for (let i = 0; i < ticks; i++) {
+    runSlot(s);
+    if (s.tick % SLOTS === SLOTS - 1) closeDay(s);
+    s.tick++;
+  }
+}
+/** Franjas pendientes entre la última simulación y ahora (en milisegundos reales). */
+export const pendingTicks = (lastRealMs: number, nowMs: number): number => Math.max(0, Math.floor((nowMs - lastRealMs) / (30 * 60 * 1000)));
+
+export function buildCost(id: string, level: number): Record<'gold' | 'wood' | 'stone' | 'iron' | 'crystal', number> {
+  const c = BUILDINGS[id]!.cost.map((v) => Math.round(v * B.building.costGrowth ** (level - 1)));
+  return { gold: c[0]!, wood: c[1]!, stone: c[2]!, iron: c[3]!, crystal: c[4]! };
+}
+export const buyPrice = (p: string): number => PRODUCTS[p]!.price * B.market.buy;
+export const sellPrice = (p: string, stars = 0): number => PRODUCTS[p]!.price * B.market.sell * (stars ? stars * B.market.quality : 1);
+const creatureFor = (s: GameState, id: number) => s.creatures.find((c) => c.id === id);
+
+/** Aplica una orden. Si falla, la partida no cambia. */
+export function apply(s: GameState, c: Command): CommandResult {
+  const error = run(s, c);
+  return error ? { ok: false, error } : { ok: true };
+}
+function run(s: GameState, c: Command): string | null {
+  const day = dayOf(s);
+  switch (c.type) {
+    case 'setSchedule': {
+      const mages = s.mages.filter((m) => c.mageIds.includes(m.id));
+      if (mages.length !== c.mageIds.length || c.schedule.length !== SLOTS) return 'bad-argument';
+      for (const m of mages) for (const t of c.schedule) if (t) { const e = taskError(s, m, t); if (e) return e; }
+      for (const m of mages) m.schedule = structuredClone(c.schedule);
+      return null;
+    }
+    case 'build': {
+      const def = BUILDINGS[c.building], b = s.buildings[c.building];
+      if (!def || !b) return 'bad-argument';
+      if (b.work) return 'already-building';
+      const to = b.level + 1;
+      if (to > def.max) return 'max-level';
+      if (to >= 2 && !hasBook(s, 'architecture', 1)) return 'needs-architecture-1';
+      if (to >= 3 && !hasBook(s, 'architecture', 2)) return 'needs-architecture-2';
+      const { gold, ...mats } = buildCost(c.building, to);
+      if (s.gold < gold || Object.entries(mats).some(([p, q]) => usable(s, p) < q)) return 'cannot-afford';
+      s.gold -= gold;
+      for (const [p, q] of Object.entries(mats)) take(s, p, q);
+      b.work = { to, daysLeft: def.days * to };
+      return null;
+    }
+    case 'plant': {
+      const p = s.plots[c.plot];
+      if (!p || (c.crop !== null && !CROPS[c.crop])) return 'bad-argument';
+      if (p.phase !== 'empty') return 'plot-busy';
+      p.crop = c.crop;
+      return null;
+    }
+    case 'buy': {
+      if (!PRODUCTS[c.product] || !(c.qty > 0) || !Number.isInteger(c.qty)) return 'bad-argument';
+      const cost = Math.ceil(buyPrice(c.product) * c.qty);
+      if (s.gold < cost) return 'cannot-afford';
+      if (room(s, c.product) < c.qty) return 'no-room';
+      s.gold -= cost; add(s, c.product, c.qty, PRODUCTS[c.product]!.store === 'cellar' && c.product !== 'cheese' ? 2 : 0);
+      return null;
+    }
+    case 'sell': {
+      if (!PRODUCTS[c.product] || !(c.qty > 0) || !Number.isInteger(c.qty)) return 'bad-argument';
+      if (usable(s, c.product) < c.qty) return 'not-enough';
+      // Se vende primero lo que antes caduca, igual que take().
+      let left = c.qty, gold = 0;
+      for (const l of s.store[c.product]!.filter((x) => x.ready <= day).sort((a, b) => (a.expires ?? Infinity) - (b.expires ?? Infinity) || a.made - b.made)) {
+        const n = Math.min(left, l.qty); gold += n * sellPrice(c.product, l.stars); left -= n;
+        if (!left) break;
+      }
+      take(s, c.product, c.qty); s.gold += Math.floor(gold);
+      return null;
+    }
+    case 'buyCreature': {
+      const def = CREATURES[c.kind];
+      if (!def || (c.sex !== 'm' && c.sex !== 'f')) return 'bad-argument';
+      if (s.creatures.length >= penRoom(s)) return 'no-room';
+      if (s.gold < def.price) return 'cannot-afford';
+      s.gold -= def.price;
+      s.creatures.push({ id: s.nextId++, kind: c.kind, sex: c.sex, born: day - def.adult, hungry: 0, lastBirth: day, fedToday: false });
+      return null;
+    }
+    case 'sellCreature': case 'slaughter': {
+      const k = creatureFor(s, c.id);
+      if (!k) return 'bad-argument';
+      const def = CREATURES[k.kind]!, adult = day - k.born >= def.adult;
+      if (c.type === 'slaughter' && !adult) return 'too-young';
+      s.creatures.splice(s.creatures.indexOf(k), 1);
+      if (c.type === 'slaughter') for (const [p, q] of Object.entries(def.slaughter)) add(s, p, q);
+      else s.gold += Math.floor(def.price * B.market.sell * (adult ? 1 : 0.5));
+      return null;
+    }
+    case 'separate':
+      if (!CREATURES[c.kind]) return 'bad-argument';
+      s.separated = s.separated.filter((k) => k !== c.kind).concat(c.separated ? [c.kind] : []);
+      return null;
+    case 'usePotion': {
+      const m = s.mages.find((x) => x.id === c.mageId), p = s.plots[c.plot ?? -1];
+      if (c.potion === 'growthTonic' ? p?.phase !== 'growing' : !['healthPotion', 'focusElixir'].includes(c.potion) || !m) return 'bad-argument';
+      if (!take(s, c.potion, 1)) return 'not-enough';
+      if (c.potion === 'growthTonic') p!.bonus += 0.1;
+      else if (c.potion === 'healthPotion') m!.health = Math.min(maxHealth(m!, day), m!.health + 20);
+      else m!.focus = Math.max(m!.focus, Math.min(B.focus.cap, m!.focus + 15));
+      return null;
+    }
+    case 'resolveEvent': return resolve(s, c.option);
+    case 'chooseArchmage': {
+      const m = s.mages.find((x) => x.id === c.mageId);
+      if (s.successionBy === null) return 'no-succession';
+      if (!m || m.rank !== 'mage') return 'bad-argument';
+      crown(s, m);
+      return null;
+    }
+    case 'expel': {
+      const m = s.mages.find((x) => x.id === c.mageId);
+      if (!m || m.rank === 'archmage') return 'bad-argument';
+      s.mages.splice(s.mages.indexOf(m), 1);
+      for (const o of s.mages) o.focus = Math.max(0, o.focus - B.recruit.expelFocus);
+      s.recruitBlockedUntil = day + B.recruit.expelBlock;
+      log(s, 3, 'mage.expelled', { name: m.name });
+      return null;
+    }
+    case 'dismissGuards': s.guards = 0; return null;
+  }
+}

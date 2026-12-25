@@ -1,0 +1,13 @@
+[
+  { "product": "fruit",      "weights": [2, 5, 3, 0] },
+  { "product": "mushroom",   "weights": [2, 1, 6, 1] },
+  { "product": "legume",     "weights": [0, 1, 5, 2] },
+  { "product": "honey",      "weights": [2, 4, 1, 0] },
+  { "product": "wood",       "weights": [3, 3, 3, 4], "amount": 3 },
+  { "product": "galls",      "weights": [1, 3, 3, 1] },
+  { "product": "mandrake",   "weights": [1, 0, 1, 0], "moon": "new" },
+  { "product": "moonflower", "weights": [0, 2, 1, 0], "moon": "full" },
+  { "product": "moss",       "weights": [2, 1, 2, 3] },
+  { "product": "crystal",    "weights": [1, 1, 1, 1], "amount": 0.5 },
+  { "product": "quill",      "weights": [1, 2, 1, 0] }
+]

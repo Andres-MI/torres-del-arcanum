@@ -1,0 +1,6 @@
+{
+  "cereal":    { "days": 90, "yield": 300, "seasons": ["spring", "autumn"], "seedShare": 0.1 },
+  "vegetable": { "days": 60, "yield": 200, "seasons": ["spring", "summer"] },
+  "legume":    { "days": 75, "yield": 150, "seasons": ["spring"] },
+  "herbs":     { "days": 45, "yield": 40,  "seasons": ["spring", "summer"] }
+}
