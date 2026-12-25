@@ -14,6 +14,7 @@
   "market": { "buy": 1.3, "sell": 0.6, "quality": 0.5 },
   "guards": { "count": 2, "wage": 100 },
   "recruit": { "everyDays": 90, "minFocus": 50, "expelBlock": 15, "expelFocus": 10 },
+  "advanced": { "studyGold": 1000, "stars": 0.25, "deadPerLevel": 4, "deadWood": 4, "deadStone": 3, "deadCrystal": 1, "unease": 1, "summonValue": 120, "summonCrystal": 50, "odd": 0.05, "oddHealth": 8 },
   "events": { "minGap": 3, "chance": 0.05, "deadline": 2 },
   "score": { "page": 200, "functional": 1.5, "skill": 100, "enlightened": 500000, "buildingGold": 5, "creature": 20, "crafted": 2, "levels": [10000000, 50000000, 115000000] },
   "start": { "gold": 10000, "materials": 1000, "crystal": 200, "foodDays": 30, "focus": 60 }

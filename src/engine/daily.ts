@@ -43,7 +43,8 @@ function eat(s: GameState, m: Mage): boolean {
 export function schoolMeditation(s: GameState): number {
   const f = B.focus;
   const r = f.building * (levelOf(s, 'meditationHall') + levelOf(s, 'stoneGarden') + Math.max(0, levelOf(s, 'tower') - 1))
-    + f.prime * spell(s, 'prime') + f.enlightened * s.mages.filter((m) => m.enlightened).length + (archmage(s)?.done.includes('lead') ? f.lead : 0);
+    + f.prime * spell(s, 'prime') + f.enlightened * s.mages.filter((m) => m.enlightened).length + (archmage(s)?.done.includes('lead') ? f.lead : 0)
+    + (s.mages.some((m) => m.done.includes('stargaze')) ? B.advanced.stars * (1 + levelOf(s, 'observatory')) : 0);
   return Math.min(f.rMax, r);
 }
 export function focusStep(focus: number, meditations: number): number {
@@ -53,9 +54,10 @@ export function focusStep(focus: number, meditations: number): number {
   return Math.max(0, focus - (meditations >= 1 ? f.lossLow : f.lossNone));
 }
 function focus(s: GameState): void {
-  const r = schoolMeditation(s);
+  const r = schoolMeditation(s), uneasy = s.mages.some((m) => m.done.includes('necromancy'));
   for (const m of s.mages) {
     m.focus = focusStep(m.focus, m.done.filter((k) => k === 'meditate').length + r);
+    if (uneasy && m.specialty !== 'necromancer' && !m.enlightened) m.focus = Math.max(0, m.focus - B.advanced.unease);
     if (!levelOf(s, 'refectory')) m.focus = Math.max(0, m.focus - B.focus.noRefectory);
   }
   if (averageFocus(s) < B.focus.leaveBelow) {
@@ -81,7 +83,7 @@ function health(s: GameState, m: Mage, fed: boolean): void {
   }
   m.health = Math.min(m.health, max);
   const ratio = m.health / max, was = m.illness?.level;
-  if (m.health <= 0 || (was === 'critical' && m.illness!.days >= h.critical.days)) return die(s, m, 'illness');
+  if (m.health <= 0 || (was === 'critical' && ratio < h.mild.below + 0.1 && m.illness!.days >= h.critical.days)) return die(s, m, 'illness');
   const age = ageOf(m, day);
   if (age > h.oldAge && chance(s, (age - h.oldAge) * h.oldAgeStep)) return die(s, m, 'age');
   const level = ratio < h.critical.below ? 'critical' : ratio < h.severe.below ? 'severe' : ratio < h.mild.below ? 'mild' : null;
@@ -89,7 +91,7 @@ function health(s: GameState, m: Mage, fed: boolean): void {
   if (level && (!was || order[level] > order[was])) {
     m.illness = { level, days: 0 };
     log(s, level === 'mild' ? 2 : 3, `mage.ill.${level}`, { name: m.name });
-  } else if (m.illness && was !== 'critical' && (ratio >= h.mild.below + 0.1 || m.illness.days >= h[was as 'mild' | 'severe'].days)) cure(s, m);
+  } else if (m.illness && (ratio >= h.mild.below + 0.1 || (was !== 'critical' && m.illness.days >= h[was as 'mild' | 'severe'].days))) cure(s, m);
 }
 export function die(s: GameState, m: Mage, cause: string): void {
   s.mages.splice(s.mages.indexOf(m), 1);

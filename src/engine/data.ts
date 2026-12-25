@@ -6,14 +6,15 @@ import gathering from '../../data/gathering.json' with { type: 'json' };
 import names from '../../data/names.json' with { type: 'json' };
 import products from '../../data/products.json' with { type: 'json' };
 import recipes from '../../data/recipes.json' with { type: 'json' };
+import specialties from '../../data/specialties.json' with { type: 'json' };
 import spells from '../../data/spells.json' with { type: 'json' };
 import tasks from '../../data/tasks.json' with { type: 'json' };
 import looks from '../../data/appearance.json' with { type: 'json' };
-import type { Moon, Season, Sex, Skill, TaskKind } from '../shared/types.ts';
+import type { Moon, Season, Sex, Skill, Specialty, TaskKind } from '../shared/types.ts';
 
 type Dict<T> = Record<string, T>;
 export const B = balance;
-export const BUILDINGS = buildings as Dict<{ max: number; cost: number[]; days: number; initial?: boolean; freeUpkeep?: boolean }>;
+export const BUILDINGS = buildings as Dict<{ max: number; cost: number[]; days: number; initial?: boolean; freeUpkeep?: boolean; advanced?: boolean }>;
 export const CREATURES = creatures as Dict<{ price: number; feed: Dict<number>; adult: number; yields: { product: string; every: number; femaleOnly?: boolean }[]; breed: { every: number; min: number; max: number }; slaughter: Dict<number> }>;
 export const CROPS = crops as Dict<{ days: number; yield: number; seasons: string[]; seedShare?: number }>;
 export const GATHERING = gathering as { product: string; weights: number[]; amount?: number; moon?: Moon }[];
@@ -21,6 +22,7 @@ export const NAMES = names as unknown as Dict<{ script: string; places: string[]
 export const PRODUCTS = products as Dict<{ price: number; store: 'materials' | 'granary' | 'kitchen' | 'cellar'; shelf?: number; matures?: number; food?: string; crafted?: boolean }>;
 export const RECIPES = recipes as Dict<{ task: string; out: number; in?: Dict<number>; erudition?: number }>;
 export const SPELLS = spells as Dict<{ levels: number; expands?: string }>;
-export const TASKS = tasks as Record<TaskKind, { skill: Skill | null; diet: string; archmageOnly?: boolean; apprentice?: boolean; building?: string; perLevel?: number; slots?: number; args?: string[] }>;
+export const TASKS = tasks as Record<TaskKind, { skill: Skill | null; diet: string; archmageOnly?: boolean; apprentice?: boolean; building?: string; perLevel?: number; slots?: number; args?: string[]; specialty?: Specialty }>;
+export const SPECIALTIES = specialties as Record<Specialty, { building: string; needs: Partial<Record<Skill, number>> }>;
 export const LOOKS = looks as { figures: Dict<{ stage: 'recruit' | 'settled' | 'archmage'; sex: Sex | 'any'; minAge?: number; maxAge?: number; skill?: Skill }>; cloth: Dict<string[]>; hair: Dict<string[]>; skin: Dict<string[]> };
 export const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];

@@ -15,7 +15,7 @@ import { Profile } from './Profile.tsx';
 import { Work, levelName } from './Works.tsx';
 
 /** Lugar del plano donde se hace cada tarea. */
-const PLACE: Record<TaskKind, Place> = { lead: 'tower', meditate: 'meditationHall', chop: 'forest', gather: 'forest', fish: 'river', mine: 'mine', garden: 'garden', tend: 'pens', grind: 'mill', cook: 'kitchen', distill: 'laboratory', craft: 'workshop', copy: 'library', restore: 'library', heal: 'infirmary' };
+const PLACE: Record<TaskKind, Place> = { lead: 'tower', meditate: 'meditationHall', chop: 'forest', gather: 'forest', fish: 'river', mine: 'mine', garden: 'garden', tend: 'pens', grind: 'mill', cook: 'kitchen', distill: 'laboratory', craft: 'workshop', copy: 'library', restore: 'library', heal: 'infirmary', stargaze: 'observatory', summon: 'summoningCircle', forge: 'runeForge', necromancy: 'necroTower' };
 /** Pantalla con más detalle de algunos lugares. */
 const MORE: Partial<Record<Place, [Tab, string]>> = { garden: ['land', 'Ver las parcelas'], pens: ['land', 'Ver las criaturas'], library: ['library', 'Ver los grimorios'], warehouse: ['stores', 'Ver el almacén'], granary: ['stores', 'Ver el almacén'], cellar: ['stores', 'Ver el almacén'], kitchen: ['stores', 'Ver la comida'], yard: ['mages', 'Repartir tareas'] };
 
@@ -50,7 +50,7 @@ export function Home({ s, act, go, openChronicle }: Game & { openChronicle: () =
       <SchoolMap s={s} at={at} onOpen={setOpen} />
       <div className="columns">
         <section><h2>Pendiente</h2>{notes.length ? <ul className="notes">{notes.map(([t, tab]) => <li key={t}><button onClick={() => go(tab)}>{t}</button></li>)}</ul> : <p>Todo en orden. Resulta sospechoso.</p>}</section>
-        <section><h2>Cuentas</h2><dl><dt>Foco medio</dt><dd>{Math.round(averageFocus(s))}</dd><dt>Magos</dt><dd>{s.mages.length} de {beds(s)}</dd><dt>Comida</dt><dd>{foodDays} días</dd><dt>Pagos del mes</dt><dd>{due} oro</dd><dt>Nivel de escuela</dt><dd>{s.schoolLevel}</dd><dt>Puntos</dt><dd>{s.score.toLocaleString('es')}</dd></dl></section>
+        <section><h2>Cuentas</h2><dl><dt>Maná medio</dt><dd>{Math.round(averageFocus(s))}</dd><dt>Magos</dt><dd>{s.mages.length} de {beds(s)}</dd><dt>Comida</dt><dd>{foodDays} días</dd><dt>Pagos del mes</dt><dd>{due} oro</dd><dt>Nivel de escuela</dt><dd>{s.schoolLevel}</dd><dt>Puntos</dt><dd>{s.score.toLocaleString('es')}</dd></dl></section>
       </div>
       {open && !mage && <Sheet title={OUTSIDE[open]?.[0] ?? BUILDING[open]![0]} onClose={() => setOpen(null)}>
         {s.buildings[open] && <p className="note">{levelName(s.buildings[open].level)}</p>}

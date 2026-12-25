@@ -16,5 +16,9 @@
   "workshop":       { "max": 3, "cost": [1200, 800, 400, 300, 0],     "days": 20 },
   "infirmary":      { "max": 3, "cost": [3500, 2000, 900, 800, 50],   "days": 60 },
   "hearth":         { "max": 2, "cost": [2500, 1000, 800, 800, 0],    "days": 180 },
-  "mausoleum":      { "max": 3, "cost": [800, 200, 1000, 100, 0],     "days": 30 }
+  "mausoleum":      { "max": 3, "cost": [800, 200, 1000, 100, 0],     "days": 30 },
+  "observatory":     { "max": 3, "cost": [8000, 900, 1000, 300, 120],  "days": 40, "advanced": true },
+  "summoningCircle": { "max": 3, "cost": [9000, 300, 1200, 300, 200],  "days": 50, "advanced": true },
+  "runeForge":       { "max": 3, "cost": [7000, 600, 1000, 900, 80],   "days": 40, "advanced": true },
+  "necroTower":      { "max": 3, "cost": [12000, 800, 1200, 600, 150], "days": 60, "advanced": true }
 }

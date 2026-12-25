@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, apply, buildCost, newGame, pendingTicks } from '../src/engine/game.ts';
+import { advance, apply, buildCost, newGame, pendingTicks, upgrade } from '../src/engine/game.ts';
 import { ageOf, add, archmage, beds, dateOf, moonOf, seasonOf, take, total, usable } from '../src/engine/core.ts';
 import { effort, focusFactor, maxHealth, skillFactor } from '../src/engine/mages.ts';
 import { dietOf, focusStep, schoolMeditation } from '../src/engine/daily.ts';
@@ -83,6 +83,10 @@ describe('§5 Magos', () => {
     s.store.healthPotion = [{ qty: 5, made: 0, ready: 0, expires: null, stars: 2 }];
     for (let i = 0; i < 4; i++) expect(apply(s, { type: 'usePotion', potion: 'healthPotion', mageId: m.id }).ok).toBe(true);
     advance(s, 4); expect(m.illness).toBeNull();
+  });
+  it('§5.4 un mago crítico al que se le devuelve la salud se salva', () => {
+    const s = game(), m = mage(s); feed(s); m.birthDay = -30 * 360; m.health = 100; m.illness = { level: 'critical', days: 9 };
+    advance(s, 4); expect(s.mages).toContain(m); expect(m.illness).toBeNull();
   });
   it('§5.5 la dieta sale de la tarea que más franjas ocupa', () => {
     const m = mage(game());
@@ -201,4 +205,55 @@ describe('§11-§15 Edificios, mercado y puntos', () => {
     s.books = []; expect(p - computeScore(s)).toBe(250 * 200 * 1.5);
   });
   it('el dormitorio limita los reclutas', () => { expect(beds(game())).toBe(10); });
+});
+
+describe('§11.2 Edificios avanzados y especialistas', () => {
+  const ready = (building: string) => {
+    const s = game(), m = mage(s); feed(s); s.lastEventDay = 1e6;
+    s.buildings[building]!.level = 1; Object.assign(m.skills, { vigor: 70, dexterity: 70, talent: 70, erudition: 70 });
+    return { s, m };
+  };
+  it('piden Arquitectura arcana I ya en el nivel 1', () => {
+    const s = game(); s.gold = 1e6;
+    expect(apply(s, { type: 'build', building: 'necroTower' })).toEqual({ ok: false, error: 'needs-architecture-1' });
+  });
+  it('solo trabaja allí su especialista', () => {
+    const { s, m } = ready('runeForge'), schedule = all({ kind: 'forge', arg: 'rune' });
+    expect(apply(s, { type: 'setSchedule', mageIds: [m.id], schedule })).toEqual({ ok: false, error: 'needs-specialist' });
+    const gold = s.gold; expect(apply(s, { type: 'specialize', mageId: m.id, specialty: 'runesmith' }).ok).toBe(true);
+    expect(s.gold).toBe(gold - 1000);
+    expect(apply(s, { type: 'setSchedule', mageIds: [m.id], schedule }).ok).toBe(true);
+    advance(s, 4); expect(total(s, 'rune')).toBeGreaterThan(3);
+  });
+  it('una sola especialidad, con habilidad y edificio', () => {
+    const { s, m } = ready('runeForge');
+    expect(apply(s, { type: 'specialize', mageId: m.id, specialty: 'summoner' })).toEqual({ ok: false, error: 'missing-building' });
+    m.skills.vigor = 10; expect(apply(s, { type: 'specialize', mageId: m.id, specialty: 'runesmith' })).toEqual({ ok: false, error: 'low-skill' });
+    m.skills.vigor = 70; apply(s, { type: 'specialize', mageId: m.id, specialty: 'runesmith' }); s.buildings.observatory!.level = 1;
+    expect(apply(s, { type: 'specialize', mageId: m.id, specialty: 'astrologer' })).toEqual({ ok: false, error: 'already-specialist' });
+  });
+  it('el nigromante necesita difuntos, gasta cristal e inquieta a los demás', () => {
+    const { s, m } = ready('necroTower'); m.specialty = 'necromancer'; m.schedule = [{ kind: 'necromancy' }, null, null, null];
+    advance(s, 1); expect(m.done).toEqual([]);
+    const { s: b, m: n } = ready('necroTower'); n.specialty = 'necromancer'; b.graves.push({ name: 'Anselm', day: 0, age: 70, enlightened: false });
+    const other = b.mages.find((x) => x !== n && x.rank === 'mage')!, calm = structuredClone(b), wood = total(b, 'wood');
+    n.schedule = [{ kind: 'necromancy' }, null, null, null];
+    advance(b, 4); advance(calm, 4);
+    expect(total(b, 'wood')).toBeGreaterThan(wood); expect(total(b, 'crystal')).toBe(199);
+    expect(other.focus).toBe(calm.mages.find((x) => x.id === other.id)!.focus - 1);
+  });
+  it('los astros solo se leen de noche y dan maná a la escuela', () => {
+    const { s, m } = ready('observatory'); m.specialty = 'astrologer'; m.schedule = all({ kind: 'stargaze' });
+    advance(s, 2); expect(m.done).toEqual([]); const before = schoolMeditation(s);
+    advance(s, 1); expect(schoolMeditation(s)).toBeCloseTo(before + 0.5);
+  });
+  it('invocar trae criaturas adultas a cambio de cristal y respeta el sitio', () => {
+    const { s, m } = ready('summoningCircle'); s.buildings.pens!.level = 1; m.specialty = 'summoner'; add(s, 'crystal', 300);
+    for (let i = 0; i < 20; i++) { s.mages.forEach((x) => { x.health = 90; }); feed(s); m.schedule = all({ kind: 'summon', arg: 'emberHen' }); advance(s, 1); }
+    expect(s.creatures.length).toBeGreaterThan(5); expect(s.creatures.length).toBeLessThanOrEqual(20);
+  });
+  it('una partida guardada antes de existir estos edificios se puede cargar', () => {
+    const s = game(); for (const id of ['necroTower', 'observatory', 'summoningCircle', 'runeForge']) delete s.buildings[id];
+    advance(upgrade(s), 40); expect(s.buildings.necroTower!.level).toBe(0);
+  });
 });

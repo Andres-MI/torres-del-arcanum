@@ -3,7 +3,9 @@ export type Appearance = { figure: string; cloth: string; hair: string; skin: st
 export type Sex = 'm' | 'f';
 export type Skill = 'vigor' | 'dexterity' | 'talent' | 'erudition' | 'presence' | 'scripts';
 export type Rank = 'apprentice' | 'mage' | 'archmage';
-export type TaskKind = 'lead' | 'meditate' | 'chop' | 'fish' | 'gather' | 'mine' | 'garden' | 'tend' | 'grind' | 'cook' | 'distill' | 'craft' | 'copy' | 'restore' | 'heal';
+export type TaskKind = 'lead' | 'meditate' | 'chop' | 'fish' | 'gather' | 'mine' | 'garden' | 'tend' | 'grind' | 'cook' | 'distill' | 'craft' | 'copy' | 'restore' | 'heal' | 'stargaze' | 'summon' | 'forge' | 'necromancy';
+/** Oficio avanzado: se estudia una vez, es para siempre y da acceso a un edificio. */
+export type Specialty = 'necromancer' | 'astrologer' | 'summoner' | 'runesmith';
 export type Task = { kind: TaskKind; arg?: string };
 /** Alba, Cénit, Ocaso, Vigilia. */
 export type Schedule = [Task | null, Task | null, Task | null, Task | null];
@@ -26,6 +28,7 @@ export type Mage = {
   /** false mientras es un recién llegado sin tarea: se dibuja con figura de recluta. */
   settled: boolean;
   isolatedUntil: number;
+  specialty?: Specialty;
 };
 export type Lot = { qty: number; made: number; ready: number; expires: number | null; stars: number };
 export type Building = { level: number; condition: number; work: { to: number; daysLeft: number } | null };
@@ -62,5 +65,6 @@ export type Command =
   | { type: 'usePotion'; potion: string; mageId?: number; plot?: number }
   | { type: 'resolveEvent'; option: number }
   | { type: 'chooseArchmage' | 'expel'; mageId: number }
+  | { type: 'specialize'; mageId: number; specialty: Specialty }
   | { type: 'dismissGuards' };
 export type CommandResult = { ok: true } | { ok: false; error: string };

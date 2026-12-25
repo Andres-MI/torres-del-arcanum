@@ -6,7 +6,7 @@ import { canCopy } from '../../engine/tasks.ts';
 import { ROMAN, SKILL, SPELL } from '../es.ts';
 
 /** Para qué sirve cada grimorio. */
-const USE: Record<string, string> = { prime: 'Sube el foco de toda la escuela.', healing: 'Mejora a los sanadores.', growth: 'Más cosecha.', preservation: 'Los edificios sin mantener se estropean menos.', architecture: 'Permite ampliar edificios.', presence: 'Atrae aldeanos, que pagan tributo.', offering: 'Más tributo por aldeano.', tongues: 'Permite trabajar con otras escrituras.' };
+const USE: Record<string, string> = { prime: 'Sube el maná de toda la escuela.', healing: 'Mejora a los sanadores.', growth: 'Más cosecha.', preservation: 'Los edificios sin mantener se estropean menos.', architecture: 'Permite ampliar edificios.', presence: 'Atrae aldeanos, que pagan tributo.', offering: 'Más tributo por aldeano.', tongues: 'Permite trabajar con otras escrituras.' };
 export function Library({ s, go }: Game) {
   const lib = levelOf(s, 'library'), need = (n: number) => `${SKILL.talent} ${B.copy.talent[n - 1]}, ${SKILL.talent} más ${SKILL.dexterity} ${B.copy.talentDexterity[n - 1]}${B.copy.erudition[n - 1] ? `, ${SKILL.erudition} ${B.copy.erudition[n - 1]}` : ''}`;
   return (

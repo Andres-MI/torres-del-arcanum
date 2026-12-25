@@ -5,11 +5,11 @@ import { ageOf, dayOf, hasBook } from '../../engine/core.ts';
 import { maxHealth } from '../../engine/mages.ts';
 import { canCopy, taskError } from '../../engine/tasks.ts';
 import { SPELLS, TASKS } from '../../engine/data.ts';
-import { ILL, RANK, SKILL, SLOTS, taskName } from '../es.ts';
+import { ILL, SKILL, SLOTS, taskName } from '../es.ts';
 import { Figure } from '../sprites/Figure.tsx';
 import { Sheet } from '../Sheet.tsx';
 import { Bar } from '../Bar.tsx';
-import { Profile } from './Profile.tsx';
+import { Profile, title } from './Profile.tsx';
 
 function options(s: GameState, m: Mage): Task[] {
   const list: Task[] = [];
@@ -35,15 +35,15 @@ export function Mages({ s, act }: Game) {
       {view === 'cards' && <div className="cards">{s.mages.map((x) => (
         <button key={x.id} className="mini" onClick={() => setOpen(x.id)}>
           <b>{x.name}</b><Figure look={x.look} label="" />
-          <span>{RANK[x.rank][x.sex === 'f' ? 1 : 0]}, {ageOf(x, day)} años{x.illness && <em className="warn">. {ILL[x.illness.level]}</em>}</span>
-          <Bar label="Salud" value={x.health} max={maxHealth(x, day)} /><Bar label="Foco" value={x.focus} max={100} />
+          <span>{title(x)}, {ageOf(x, day)} años{x.illness && <em className="warn">. {ILL[x.illness.level]}</em>}</span>
+          <Bar label="Salud" value={x.health} max={maxHealth(x, day)} /><Bar label="Maná" value={x.focus} max={100} />
           <span className="six">{(Object.keys(SKILL) as Skill[]).map((k) => <Bar key={k} label={SKILL[k]} value={x.skills[k]} max={100} plain />)}</span>
         </button>))}</div>}
-      {view === 'tasks' && <><p className="note">Toca una franja para cambiar la tarea, o a un mago para ver su ficha. Con menos de dos meditaciones al día, el foco baja.</p>
+      {view === 'tasks' && <><p className="note">Toca una franja para cambiar la tarea, o a un mago para ver su ficha. Con menos de dos meditaciones al día, el maná baja.</p>
       <div className="mages">{s.mages.map((x) => (
         <article key={x.id} className="mage">
-          <button className="portrait" onClick={() => setOpen(x.id)}><Figure look={x.look} label="" /><span><b>{x.name}</b><small>{RANK[x.rank][x.sex === 'f' ? 1 : 0]}{!x.settled && ', sin oficio aún'}{x.illness && `. ${ILL[x.illness.level]}`}</small></span></button>
-          <div className="bars"><Bar label="Foco" value={x.focus} max={100} /><Bar label="Salud" value={x.health} max={maxHealth(x, day)} /></div>
+          <button className="portrait" onClick={() => setOpen(x.id)}><Figure look={x.look} label="" /><span><b>{x.name}</b><small>{title(x)}{!x.settled && ', sin oficio aún'}{x.illness && `. ${ILL[x.illness.level]}`}</small></span></button>
+          <div className="bars"><Bar label="Maná" value={x.focus} max={100} /><Bar label="Salud" value={x.health} max={maxHealth(x, day)} /></div>
           <div className="slots">{x.schedule.map((t, i) => <button key={i} data-empty={!t || undefined} data-now={i === s.tick % 4 || undefined} onClick={() => setSlot({ id: x.id, i })}><small>{SLOTS[i]}</small>{taskName(t)}</button>)}</div>
         </article>))}</div></>}
       {m && slot && <Sheet title={`${m.name.split(' ')[0]}, ${SLOTS[slot.i]}`} onClose={() => setSlot(null)}>

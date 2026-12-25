@@ -1,7 +1,7 @@
 /** Ejecución de las tareas de una franja (§6-§10). */
 import type { GameState, Mage, Task } from '../shared/types.ts';
 import { B, CREATURES, CROPS, GATHERING, RECIPES, SEASONS, SPELLS, TASKS } from './data.ts';
-import { SLOTS, add, chance, dayOf, hasBook, levelOf, log, moonOf, random, seasonOf, spell, take, usable, whole } from './core.ts';
+import { SLOTS, add, chance, dayOf, hasBook, levelOf, log, moonOf, penRoom, random, seasonOf, spell, take, usable, whole } from './core.ts';
 import { canWork, effort, focusFactor, healthFactor, maxHealth, skillFactor, train } from './mages.ts';
 
 const buildingBonus = (s: GameState, id: string | undefined): number => 1 + B.building.bonus * (Math.max(1, id ? levelOf(s, id) : 1) - 1);
@@ -13,6 +13,7 @@ export function taskError(s: GameState, m: Mage, t: Task): string | null {
   if (def.archmageOnly && m.rank !== 'archmage') return 'archmage-only';
   if (m.rank === 'apprentice' && !def.apprentice) return 'not-for-apprentices';
   if (m.rank === 'archmage' && t.kind === 'copy') return 'archmage-cannot-copy';
+  if (def.specialty && m.specialty !== def.specialty) return 'needs-specialist';
   if (def.building && levelOf(s, def.building) < 1) return 'missing-building';
   if (def.args && !def.args.includes(t.arg ?? '')) return 'bad-argument';
   if (t.kind === 'copy') {
@@ -46,6 +47,9 @@ export function runSlot(s: GameState): void {
 function perform(s: GameState, m: Mage, t: Task, gatherers: number): boolean {
   switch (t.kind) {
     case 'lead': case 'meditate': return true;
+    case 'stargaze': return s.tick % SLOTS >= 2; // los astros se ven de noche
+    case 'summon': return summon(s, m, t.arg!);
+    case 'necromancy': return necromancy(s, m);
     case 'gather': return gather(s, m, gatherers);
     case 'garden': return garden(s, m, t.arg);
     case 'tend': return tend(s, m);
@@ -71,6 +75,27 @@ function produce(s: GameState, m: Mage, t: Task, product: string): boolean {
   const stars = t.kind === 'distill' ? Math.max(1, Math.min(5, Math.round((m.skills.erudition + m.skills.talent) / 40))) : 0;
   const n = whole(s, product, amount);
   if (n) add(s, product, n, stars);
+  return true;
+}
+
+/** Invocar: el esfuerzo se acumula hasta que aparece la criatura; el cristal se paga entonces (§9.3). */
+function summon(s: GameState, m: Mage, kind: string): boolean {
+  const a = B.advanced, def = CREATURES[kind]!, crystal = Math.ceil(def.price / a.summonCrystal), day = dayOf(s);
+  if (s.creatures.length >= penRoom(s) || usable(s, 'crystal') < crystal) return false;
+  if (chance(s, a.odd)) { m.health -= a.oddHealth; log(s, 2, 'summon.odd', { name: m.name }); return true; }
+  const n = Math.min(whole(s, `summon.${kind}`, (a.summonValue / def.price) * effort(m, 'talent') * buildingBonus(s, 'summoningCircle')), penRoom(s) - s.creatures.length);
+  for (let i = 0; i < n && take(s, 'crystal', crystal); i++) {
+    s.creatures.push({ id: s.nextId++, kind, sex: chance(s, 0.5) ? 'f' : 'm', born: day - def.adult, hungry: 0, lastBirth: day, fedToday: true });
+    log(s, 2, 'summon.done', { name: m.name, kind });
+  }
+  return true;
+}
+/** Los difuntos del mausoleo talan y pican. Inquieta a los vivos: ver focus() en daily.ts. */
+function necromancy(s: GameState, m: Mage): boolean {
+  const a = B.advanced, dead = Math.min(s.graves.length, a.deadPerLevel * levelOf(s, 'necroTower'));
+  if (!dead || !take(s, 'crystal', a.deadCrystal)) return false;
+  const work = dead * effort(m, 'erudition');
+  for (const [p, q] of [['wood', a.deadWood], ['stone', a.deadStone]] as const) { const n = whole(s, p, q * work); if (n) add(s, p, n); }
   return true;
 }
 

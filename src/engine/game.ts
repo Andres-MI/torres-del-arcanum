@@ -1,6 +1,6 @@
 /** Entrada del motor: crear partida, avanzar el tiempo y aplicar órdenes del jugador. */
-import type { Command, CommandResult, GameState, Orientation } from '../shared/types.ts';
-import { B, BUILDINGS, CREATURES, CROPS, PRODUCTS } from './data.ts';
+import type { Command, CommandResult, GameState, Mage, Orientation, Skill, Specialty } from '../shared/types.ts';
+import { B, BUILDINGS, CREATURES, CROPS, PRODUCTS, SPECIALTIES } from './data.ts';
 import { SLOTS, add, dayOf, hasBook, log, penRoom, room, take, usable } from './core.ts';
 import { createMage, crown, maxHealth } from './mages.ts';
 import { runSlot, taskError } from './tasks.ts';
@@ -66,6 +66,23 @@ export function buildCost(id: string, level: number): Record<'gold' | 'wood' | '
   const c = BUILDINGS[id]!.cost.map((v) => Math.round(v * B.building.costGrowth ** (level - 1)));
   return { gold: c[0]!, wood: c[1]!, stone: c[2]!, iron: c[3]!, crystal: c[4]! };
 }
+/** Nivel de Arquitectura arcana que pide una obra; los edificios avanzados piden uno más. */
+export const bookFor = (id: string, to: number): number => Math.min(2, to - 1 + (BUILDINGS[id]!.advanced ? 1 : 0));
+/** Motivo por el que no puede estudiar una especialidad, o null. */
+export function studyError(s: GameState, m: Mage, k: Specialty): string | null {
+  const def = SPECIALTIES[k];
+  if (!def) return 'bad-argument';
+  if (m.specialty) return 'already-specialist';
+  if (m.rank === 'apprentice') return 'not-for-apprentices';
+  if (!s.buildings[def.building]?.level) return 'missing-building';
+  if (Object.entries(def.needs).some(([q, n]) => m.skills[q as Skill] < n)) return 'low-skill';
+  return s.gold < B.advanced.studyGold ? 'cannot-afford' : null;
+}
+/** Pone al día una partida guardada con una versión anterior. */
+export function upgrade(s: GameState): GameState {
+  for (const id in BUILDINGS) s.buildings[id] ??= { level: 0, condition: 100, work: null };
+  return s;
+}
 export const buyPrice = (p: string): number => PRODUCTS[p]!.price * B.market.buy;
 export const sellPrice = (p: string, stars = 0): number => PRODUCTS[p]!.price * B.market.sell * (stars ? stars * B.market.quality : 1);
 const creatureFor = (s: GameState, id: number) => s.creatures.find((c) => c.id === id);
@@ -91,8 +108,8 @@ function run(s: GameState, c: Command): string | null {
       if (b.work) return 'already-building';
       const to = b.level + 1;
       if (to > def.max) return 'max-level';
-      if (to >= 2 && !hasBook(s, 'architecture', 1)) return 'needs-architecture-1';
-      if (to >= 3 && !hasBook(s, 'architecture', 2)) return 'needs-architecture-2';
+      const book = bookFor(c.building, to);
+      if (book && !hasBook(s, 'architecture', book)) return `needs-architecture-${book}`;
       const { gold, ...mats } = buildCost(c.building, to);
       if (s.gold < gold || Object.entries(mats).some(([p, q]) => usable(s, p) < q)) return 'cannot-afford';
       s.gold -= gold;
@@ -174,6 +191,14 @@ function run(s: GameState, c: Command): string | null {
       for (const o of s.mages) o.focus = Math.max(0, o.focus - B.recruit.expelFocus);
       s.recruitBlockedUntil = day + B.recruit.expelBlock;
       log(s, 3, 'mage.expelled', { name: m.name });
+      return null;
+    }
+    case 'specialize': {
+      const m = s.mages.find((x) => x.id === c.mageId);
+      const e = m ? studyError(s, m, c.specialty) : 'bad-argument';
+      if (e) return e;
+      s.gold -= B.advanced.studyGold; m!.specialty = c.specialty;
+      log(s, 3, `study.${c.specialty}`, { name: m!.name });
       return null;
     }
     case 'dismissGuards': s.guards = 0; return null;

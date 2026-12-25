@@ -1,13 +1,13 @@
 /** Jugador automático sencillo: sirve para probar que la partida se sostiene y para medir el ritmo. */
-import type { Command, GameState, Mage, Task } from '../../src/shared/types.ts';
-import { apply, buildCost } from '../../src/engine/game.ts';
-import { dayOf, hasBook, levelOf, seasonOf, usable } from '../../src/engine/core.ts';
+import type { Command, GameState, Mage, Specialty, Task } from '../../src/shared/types.ts';
+import { apply, buildCost, studyError } from '../../src/engine/game.ts';
+import { dayOf, hasBook, levelOf, penRoom, room, seasonOf, usable } from '../../src/engine/core.ts';
 import { canCopy } from '../../src/engine/tasks.ts';
 import { dietOf } from '../../src/engine/daily.ts';
-import { PRODUCTS, SPELLS } from '../../src/engine/data.ts';
+import { PRODUCTS, SPECIALTIES, SPELLS } from '../../src/engine/data.ts';
 
 const MED: Task = { kind: 'meditate' };
-const PLAN = ['library', 'granary', 'infirmary', 'warehouse', 'mill', 'workshop', 'mausoleum', 'hearth', 'laboratory', 'cellar', 'garden', 'meditationHall', 'library', 'dormitory', 'stoneGarden'];
+const PLAN = ['library', 'granary', 'infirmary', 'warehouse', 'mill', 'workshop', 'mausoleum', 'hearth', 'laboratory', 'cellar', 'garden', 'meditationHall', 'library', 'dormitory', 'stoneGarden', 'runeForge', 'observatory', 'pens', 'summoningCircle', 'necroTower'];
 const WANT = ['architecture:1', 'prime:1', 'prime:2', 'growth:1', 'healing:1', 'offering:1', 'presence:1', 'architecture:2', 'preservation:1', 'tongues:1', 'offering:2', 'growth:2', 'healing:2', 'presence:2', 'prime:3', 'offering:3', 'prime:4'];
 
 export function play(s: GameState): void {
@@ -20,12 +20,16 @@ export function play(s: GameState): void {
   const sick = s.mages.some((m) => m.illness);
   const next = WANT.concat(Object.keys(SPELLS).flatMap((id) => Array.from({ length: SPELLS[id]!.levels }, (_, i) => `${id}:${i + 1}`)))
     .filter((k) => { const [id, n] = k.split(':') as [string, string]; return !hasBook(s, id, +n) && (+n === 1 || hasBook(s, id, +n - 1)); });
+  for (const k of Object.keys(SPECIALTIES) as Specialty[]) if (s.gold > 4000 && !s.mages.some((m) => m.specialty === k)) { const m = s.mages.find((x) => x.rank === 'mage' && !studyError(s, x, k)); if (m) did({ type: 'specialize', mageId: m.id, specialty: k }); }
   const work = (m: Mage, i: number): Task => {
+    if (m.specialty === 'runesmith') return { kind: 'forge', arg: 'rune' };
+    if (m.specialty === 'summoner' && s.creatures.length < penRoom(s)) return { kind: 'summon', arg: 'mossGoat' };
+    if (m.specialty === 'necromancer' && s.graves.length > 3) return { kind: 'necromancy' };
     if (sick && levelOf(s, 'infirmary') && m.rank === 'mage' && !m.illness && i === 1) return { kind: 'heal' };
     const mine = next.find((k) => canCopy(m, +k.split(':')[1]!));
     if (m.rank === 'mage' && levelOf(s, 'library') && mine && (s.gold > 1200 || i === 1)) return { kind: 'copy', arg: mine };
     if (i % 3 === 0 && seasonOf(day) !== 'winter') return { kind: 'garden' };
-    if (levelOf(s, 'laboratory') && m.rank === 'mage' && m.skills.erudition >= 25 && usable(s, 'herbs') >= 2) return { kind: 'distill', arg: 'healthPotion' };
+    if (levelOf(s, 'laboratory') && room(s, 'healthPotion') > 15 && m.rank === 'mage' && m.skills.erudition >= 25 && usable(s, 'herbs') >= 2) return { kind: 'distill', arg: 'healthPotion' };
     if (s.forest > 60 && seasonOf(day) !== 'winter' && i % 2) return { kind: 'gather' };
     if (m.rank === 'mage' && i % 3 !== 1) return { kind: 'mine', arg: 'stone' };
     return i % 2 ? { kind: 'fish' } : { kind: 'chop' };
@@ -33,7 +37,7 @@ export function play(s: GameState): void {
   s.mages.forEach((m, i) => {
     if (m.rank === 'archmage') return;
     const t = work(m, i), third = m.focus < 55 ? MED : t;
-    did({ type: 'setSchedule', mageIds: [m.id], schedule: [t, t, MED, MED].map((x, k) => (k === 1 ? third : x)) as Mage['schedule'] });
+    did({ type: 'setSchedule', mageIds: [m.id], schedule: (m.specialty === 'astrologer' ? [t, MED, { kind: 'stargaze' } as Task, MED] : [t, t, MED, MED]).map((x, k) => (k === 1 ? third : x)) as Mage['schedule'] });
   });
   s.plots.forEach((p, i) => { if (p.phase === 'empty') did({ type: 'plant', plot: i, crop: seasonOf(day) === 'autumn' ? 'cereal' : i % 2 ? 'herbs' : 'vegetable' }); });
   if (usable(s, 'seeds') < 20) did({ type: 'buy', product: 'seeds', qty: 20 });
@@ -55,7 +59,8 @@ export function play(s: GameState): void {
   for (const p of [...(levelOf(s, 'laboratory') ? [] : ['herbs', 'honey']), 'mandrake', 'moonflower', 'mushroom', 'vegetable', 'moss', 'galls']) { const q = Math.floor(usable(s, p)) - (wants.includes(p) ? 40 : 10); if (q > 0) did({ type: 'sell', product: p, qty: q }); }
   const busy = Object.values(s.buildings).some((b) => b.work);
   if (levelOf(s, 'laboratory')) for (const [p, n] of [['honey', 3], ['flask', 9], ['water', 5]] as const) if (usable(s, p) < n) did({ type: 'buy', product: p, qty: 12 });
-  for (const p of ['healthPotion', 'crystal']) { const q = Math.floor(usable(s, p)) - (p === 'crystal' ? 150 : 2); if (q > 0) did({ type: 'sell', product: p, qty: q }); }
+  if (levelOf(s, 'runeForge') && usable(s, 'iron') < 20) did({ type: 'buy', product: 'iron', qty: 40 });
+  for (const p of ['healthPotion', 'rune', 'crystal']) { const q = Math.floor(usable(s, p)) - (p === 'crystal' ? 150 : 2); if (q > 0) did({ type: 'sell', product: p, qty: q }); }
   for (const p of ['wood', 'stone', 'fish']) { const q = Math.floor(usable(s, p)) - (s.gold < 1200 ? 0 : busy ? 300 : 900); if (q > 0) did({ type: 'sell', product: p, qty: q }); }
   if (s.guards) did({ type: 'dismissGuards' });
   if (!busy) for (const id of PLAN) {

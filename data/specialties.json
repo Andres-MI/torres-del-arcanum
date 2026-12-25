@@ -1,0 +1,6 @@
+{
+  "necromancer": { "building": "necroTower",      "needs": { "erudition": 55, "talent": 40 } },
+  "astrologer":  { "building": "observatory",     "needs": { "erudition": 55, "dexterity": 40 } },
+  "summoner":    { "building": "summoningCircle", "needs": { "talent": 60 } },
+  "runesmith":   { "building": "runeForge",       "needs": { "vigor": 55, "dexterity": 45 } }
+}

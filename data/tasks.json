@@ -13,5 +13,9 @@
   "craft":    { "skill": "dexterity", "diet": "vegetable", "building": "workshop", "perLevel": 2, "args": ["parchment", "ink", "flask"] },
   "copy":     { "skill": "talent",    "diet": "legume",    "building": "library", "perLevel": 2 },
   "restore":  { "skill": "talent",    "diet": "legume",    "building": "library", "perLevel": 2 },
-  "heal":     { "skill": "erudition", "diet": "cheese",    "building": "infirmary", "slots": 1 }
+  "heal":     { "skill": "erudition", "diet": "cheese",    "building": "infirmary", "slots": 1 },
+  "stargaze":   { "skill": "erudition", "diet": "cheese", "building": "observatory",     "perLevel": 1, "specialty": "astrologer" },
+  "summon":     { "skill": "talent",    "diet": "eggs",   "building": "summoningCircle", "perLevel": 1, "specialty": "summoner", "args": ["emberHen", "mistGoose", "mossGoat", "stoneOx"] },
+  "forge":      { "skill": "vigor",     "diet": "meat",   "building": "runeForge",       "perLevel": 1, "specialty": "runesmith", "args": ["rune"] },
+  "necromancy": { "skill": "erudition", "diet": "bread",  "building": "necroTower",      "perLevel": 1, "specialty": "necromancer" }
 }

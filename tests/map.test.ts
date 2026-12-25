@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { H, LOTS, PLACES, W, draw, type View } from '../src/ui/map/draw.ts';
 import buildings from '../data/buildings.json' with { type: 'json' };
 
-const view = (level: number, more: Partial<View> = {}): View => ({ slot: 1, season: 'spring', plots: ['cereal'], people: {}, buildings: Object.fromEntries(Object.keys(LOTS).map((id) => [id, { level, works: false }])), ...more });
+const view = (level: number, more: Partial<View> = {}): View => ({ slot: 1, season: 'spring', plots: ['cereal'], people: {}, graves: 3, buildings: Object.fromEntries(Object.keys(LOTS).map((id) => [id, { level, works: false }])), ...more });
 const count = (places: Uint8Array, p: string) => places.reduce((t, v) => t + (v === PLACES.indexOf(p as never) + 1 ? 1 : 0), 0);
 
 describe('Plano de la escuela', () => {

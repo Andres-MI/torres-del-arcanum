@@ -27,8 +27,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource/alegreya": "^6.0.0",
-    "@fontsource/pixelify-sans": "^6.0.0",
+    "@fontsource/grenze": "^6.0.0",
+    "@fontsource/grenze-gotisch": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

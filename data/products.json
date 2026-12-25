@@ -34,5 +34,6 @@
   "cheese":     { "price": 12,  "store": "cellar",  "shelf": 120, "matures": 30, "food": "cheese", "crafted": true },
   "healthPotion": { "price": 22, "store": "cellar", "shelf": 360, "matures": 10, "crafted": true },
   "focusElixir":  { "price": 60, "store": "cellar", "shelf": 360, "matures": 20, "crafted": true },
-  "growthTonic":  { "price": 30, "store": "cellar", "shelf": 360, "matures": 10, "crafted": true }
+  "growthTonic":  { "price": 30, "store": "cellar", "shelf": 360, "matures": 10, "crafted": true },
+  "rune":         { "price": 70, "store": "materials", "crafted": true }
 }

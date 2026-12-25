@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Command, GameState } from '../shared/types.ts';
-import { advance, apply, newGame, pendingTicks } from '../engine/game.ts';
+import { advance, apply, newGame, pendingTicks, upgrade } from '../engine/game.ts';
 import { dateOf, seasonOf, moonOf, dayOf } from '../engine/core.ts';
 import { ERROR, MONTHS, MOON, SEASON, SLOTS } from './es.ts';
 import { erase, load, store, type Save } from './save.ts';
@@ -28,6 +28,16 @@ export function catchUp(save: Save, now: number): Save {
   return { ...save, state, realMs: save.realMs + n * SLOT_MS };
 }
 
+/** Solo para probar: todos los edificios, oro y magos con habilidad para especializarse. */
+function sample(old: GameState): GameState {
+  const s = structuredClone(old);
+  for (const b of Object.values(s.buildings)) { b.level = Math.max(1, b.level); b.work = null; }
+  s.gold += 50_000;
+  for (const m of s.mages) if (m.rank !== 'apprentice') for (const k of ['vigor', 'dexterity', 'talent', 'erudition'] as const) m.skills[k] = Math.max(65, m.skills[k]);
+  if (!s.graves.length) for (const name of ['Anselm de Reims', 'Hilda de York', 'Bernat de Vic']) s.graves.push({ name, day: 0, age: 71, enlightened: false });
+  return s;
+}
+
 export function App() {
   const [save, setSave] = useState<Save | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>('home');
@@ -42,7 +52,7 @@ export function App() {
   useEffect(() => {
     load().then((v) => {
       if (!v) { ref.current = null; setSave(null); return; }
-      const next = catchUp(v, Date.now());
+      const next = catchUp({ ...v, state: upgrade(v.state) }, Date.now());
       put(next);
       setReading(next.state.chronicle.some((e) => e.tick >= next.seenTick));
     }).catch(() => { ref.current = null; setSave(null); setToast('No se pudo leer la partida guardada.'); });
@@ -101,7 +111,7 @@ export function App() {
         {tab === 'stores' && <Stores {...game} />}
         {tab === 'land' && <Land {...game} />}
         {tab === 'library' && <Library {...game} />}
-        {tab === 'settings' && <Settings s={s} skip={skip} onImport={begin} onError={setToast} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
+        {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
       </main>
       <nav>{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>)}</nav>
       {reading && <Chronicle s={s} since={save.seenTick} onClose={closeChronicle} />}
