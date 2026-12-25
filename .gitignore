@@ -25,3 +25,6 @@ docs/
 fuentes/
 investigacion/
 .claude/agents/
+
+# Python
+__pycache__/
