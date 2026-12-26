@@ -9,13 +9,16 @@
   "tend":     { "skill": "dexterity", "diet": "porridge",  "apprentice": true, "building": "pens" },
   "grind":    { "skill": "dexterity", "diet": "vegetable", "apprentice": true, "building": "mill", "perLevel": 1, "args": ["flour", "dust"] },
   "cook":     { "skill": "dexterity", "diet": "vegetable", "apprentice": true, "building": "kitchen", "args": ["bread", "cheese"] },
-  "distill":  { "skill": "erudition", "diet": "eggs",      "building": "laboratory", "perLevel": 1, "args": ["healthPotion", "focusElixir", "growthTonic"] },
+  "distill":  { "skill": "erudition", "diet": "eggs",      "building": "laboratory", "perLevel": 1, "args": ["healthPotion", "focusElixir", "growthTonic", "beastSalve", "vigilWater"] },
   "craft":    { "skill": "dexterity", "diet": "vegetable", "building": "workshop", "perLevel": 2, "args": ["parchment", "ink", "flask"] },
   "copy":     { "skill": "talent",    "diet": "legume",    "building": "library", "perLevel": 2 },
   "restore":  { "skill": "talent",    "diet": "legume",    "building": "library", "perLevel": 2 },
   "heal":     { "skill": "erudition", "diet": "cheese",    "building": "infirmary", "slots": 1 },
   "stargaze":   { "skill": "erudition", "diet": "cheese", "building": "observatory",     "perLevel": 1, "specialty": "astrologer" },
-  "summon":     { "skill": "talent",    "diet": "eggs",   "building": "summoningCircle", "perLevel": 1, "specialty": "summoner", "args": ["emberHen", "mistGoose", "mossGoat", "stoneOx"] },
+  "summon":     { "skill": "talent",    "diet": "eggs",   "building": "summoningCircle", "perLevel": 1, "specialty": "summoner", "args": ["emberHen", "mistGoose", "mossGoat", "stoneOx", "lunarMoth", "singingToad", "firefly", "griffin"] },
   "forge":      { "skill": "vigor",     "diet": "meat",   "building": "runeForge",       "perLevel": 1, "specialty": "runesmith", "args": ["rune"] },
-  "necromancy": { "skill": "erudition", "diet": "bread",  "building": "necroTower",      "perLevel": 1, "specialty": "necromancer" }
+  "necromancy": { "skill": "erudition", "diet": "bread",  "building": "necroTower",      "perLevel": 1, "specialty": "necromancer" },
+  "weave":      { "skill": "dexterity", "diet": "vegetable", "building": "weavery",  "perLevel": 1, "apprentice": true, "args": ["robe"] },
+  "teach":      { "skill": "presence",  "diet": "legume", "building": "classroom",   "perLevel": 1 },
+  "learn":      { "skill": null,        "diet": "legume", "building": "classroom",   "perLevel": 4, "apprentice": true }
 }

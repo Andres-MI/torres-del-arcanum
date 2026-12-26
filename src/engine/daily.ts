@@ -1,9 +1,11 @@
 /** Cierre del día, en el orden de GDD §3. */
 import type { GameState, Mage, TaskKind } from '../shared/types.ts';
-import { B, BUILDINGS, CREATURES, CROPS, PRODUCTS, TASKS } from './data.ts';
-import { MONTH, YEAR, add, ageOf, archmage, averageFocus, beds, chance, clamp, dayOf, int, levelOf, log, penRoom, seasonOf, spell, take, usable } from './core.ts';
+import { B, BUILDINGS, CREATURES, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
+import { MONTH, YEAR, add, ageOf, archmage, authority, averageFocus, beds, chance, clamp, dayOf, freeRoom, int, isLent, levelOf, log, seasonOf, spell, take, usable } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
+import { journey } from './travel.ts';
+import { closeWorld } from './world.ts';
 import { dailyEvents } from './events.ts';
 import { updateScore } from './score.ts';
 
@@ -24,16 +26,22 @@ export function dietOf(m: Mage): string {
 
 function eat(s: GameState, m: Mage): boolean {
   if (m.illness?.level === 'critical') return false;
-  const h = B.health, group = dietOf(m);
+  if (m.trip) return journey(s, m);
+  if (m.fasting === dayOf(s)) return true;
+  const h = B.health, group = dietOf(m), lent = isLent(dayOf(s));
   const have = (p: string) => usable(s, p) >= 1;
-  let food = foods(group).find(have), proper = true;
+  // En Cuaresma, pescado o legumbre en lugar de carne.
+  let food = (group === 'meat' && lent ? [...foods('fish'), ...foods('legume')] : foods(group)).find(have), proper = true;
   if (!food) {
     proper = false;
-    food = ALL_FOOD.filter(have).sort((a, b) => usable(s, b) - usable(s, a))[0];
+    food = ALL_FOOD.filter(have).sort((a, b) => (lent ? Number(a === 'meat') - Number(b === 'meat') : 0) || usable(s, b) - usable(s, a))[0];
   }
   if (!food) { m.health -= h.starve; log(s, 2, 'mage.starving', { name: m.name }); return false; }
   take(s, food, 1);
+  if (lent && food === 'meat') m.focus = Math.max(0, m.focus - B.school.lentMeat);
   if (food === 'mushroom' && chance(s, B.gather.poison)) { m.health -= B.gather.poisonHealth; log(s, 2, 'mage.poisoned', { name: m.name }); }
+  // El Magíster come por dos.
+  if (m.rank === 'archmage' && s.offices[s.region]!.holder === 0) take(s, food, 1);
   if (!proper) { m.health -= h.wrongDiet; m.focus = clamp(m.focus - h.wrongDietFocus, 0, 100); }
   if (s.schoolLevel >= 3) for (const p of s.schoolLevel >= 4 ? ['bread', 'cheese'] : ['bread']) if (!take(s, p, 1)) { m.health -= h.wrongDiet; proper = false; }
   return proper;
@@ -55,7 +63,7 @@ export function focusStep(focus: number, meditations: number): number {
 }
 function focus(s: GameState): void {
   const r = schoolMeditation(s), uneasy = s.mages.some((m) => m.done.includes('necromancy'));
-  for (const m of s.mages) {
+  for (const m of s.mages) if (!m.trip) {
     m.focus = focusStep(m.focus, m.done.filter((k) => k === 'meditate').length + r);
     if (uneasy && m.specialty !== 'necromancer' && !m.enlightened) m.focus = Math.max(0, m.focus - B.advanced.unease);
     if (!levelOf(s, 'refectory')) m.focus = Math.max(0, m.focus - B.focus.noRefectory);
@@ -70,8 +78,9 @@ function focus(s: GameState): void {
 
 function health(s: GameState, m: Mage, fed: boolean): void {
   const h = B.health, day = dayOf(s), max = maxHealth(m, day);
-  if (s.mages.length > beds(s)) m.health -= h.crowded;
-  if (seasonOf(day) === 'winter' && !levelOf(s, 'hearth')) m.health -= h.coldWinter;
+  if (!m.trip && s.mages.length > beds(s)) m.health -= h.crowded;
+  if (seasonOf(day) === 'winter' && !levelOf(s, 'hearth')) m.health -= h.coldWinter * REGIONS[s.region]!.cold;
+  if (seasonOf(day) === 'winter' && m.robeUntil <= day) m.health--;
   if (s.graves.length >= B.capacity.mausoleum * Math.max(1, levelOf(s, 'mausoleum'))) m.health -= h.fullMausoleum;
   if (fed && !m.illness) m.health += h.recover + levelOf(s, 'infirmary');
   if (m.illness) {
@@ -138,8 +147,8 @@ function creatures(s: GameState): void {
     if (c.hungry >= B.creatures.starveDays) { s.creatures.splice(s.creatures.indexOf(c), 1); log(s, 2, 'creature.starved', { kind: c.kind }); continue; }
     if (age < def.adult) { c.fedToday = false; continue; }
     if (c.fedToday) for (const y of def.yields) if ((age + c.id) % y.every === 0 && (!y.femaleOnly || c.sex === 'f')) add(s, y.product, 1);
-    if (c.sex === 'f' && c.fedToday && !s.separated.includes(c.kind) && day - c.lastBirth >= def.breed.every && s.creatures.some((o) => o.kind === c.kind && o.sex === 'm' && day - o.born >= def.adult)) {
-      const n = Math.min(int(s, def.breed.min, def.breed.max), penRoom(s) - s.creatures.length);
+    if (def.breed && c.sex === 'f' && c.fedToday && !s.separated.includes(c.kind) && day - c.lastBirth >= def.breed.every && s.creatures.some((o) => o.kind === c.kind && o.sex === 'm' && day - o.born >= def.adult)) {
+      const n = Math.min(int(s, def.breed.min, def.breed.max), freeRoom(s, c.kind));
       if (n > 0) {
         c.lastBirth = day;
         for (let i = 0; i < n; i++) s.creatures.push({ id: s.nextId++, kind: c.kind, sex: chance(s, 0.5) ? 'f' : 'm', born: day, hungry: 0, lastBirth: day, fedToday: true });
@@ -164,19 +173,25 @@ function works(s: GameState): void {
 export const newPlot = (): GameState['plots'][number] => ({ crop: null, phase: 'empty', progress: 0, days: 0, cared: 0, caredToday: false, bonus: 0 });
 
 function calendar(s: GameState): void {
-  const day = dayOf(s), v = B.village, boss = archmage(s);
+  const day = dayOf(s), v = B.village;
   for (const m of [...s.mages]) {
     if ((day - m.birthDay) % YEAR === 0) birthday(m, day);
     const sum = Object.values(m.skills).reduce((a, b) => a + b, 0);
     if (m.rank === 'apprentice' && (day - m.joinedDay >= 3 * YEAR || sum >= 200)) { m.rank = 'mage'; log(s, 3, 'mage.promoted', { name: m.name }); }
     if (!m.settled && m.done.length) settle(s, m);
+    if (m.robeUntil <= day && take(s, 'robe', 1)) m.robeUntil = day + B.school.robeDays;
   }
-  s.villagers = v.base + (((boss?.skills.presence ?? 0) + 5 * spell(s, 'presence')) * v.presence);
+  s.villagers = v.base + authority(s) * v.presence;
   if (day % 7 === 0 && day > 0) s.gold += Math.round(s.villagers * v.tax * (1 + 0.1 * spell(s, 'offering')) * (s.tithePenaltyUntil > day ? 0 : 1));
   if (day % MONTH === MONTH - 1) monthly(s);
   if (s.successionBy !== null && day >= s.successionBy) {
     const heir = s.mages.filter((m) => m.rank === 'mage').sort((a, b) => b.skills.presence - a.skills.presence)[0] ?? s.mages[0];
     if (heir) crown(s, heir);
+  }
+  const hall = levelOf(s, 'apprenticeHall'), welcome = day >= s.recruitBlockedUntil && s.mages.length < beds(s) && averageFocus(s) >= B.recruit.minFocus;
+  if (hall && welcome && day - s.lastApprenticeDay >= B.school.hallDays[hall - 1]!) {
+    s.lastApprenticeDay = day;
+    log(s, 3, 'apprentice.arrived', { name: createMage(s, 'apprentice', false, [14, 18]).name });
   }
   if (day - s.lastRecruitDay >= B.recruit.everyDays && day >= s.recruitBlockedUntil && s.mages.length < beds(s) && averageFocus(s) >= B.recruit.minFocus) {
     s.lastRecruitDay = day;
@@ -207,6 +222,7 @@ export function closeDay(s: GameState): void {
   creatures(s);
   works(s);
   calendar(s);
+  closeWorld(s);
   dailyEvents(s);
   updateScore(s);
   for (const m of s.mages) {

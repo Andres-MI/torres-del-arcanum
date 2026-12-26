@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { advance, apply, buildCost, newGame, pendingTicks, upgrade } from '../src/engine/game.ts';
-import { ageOf, add, archmage, beds, dateOf, moonOf, seasonOf, take, total, usable } from '../src/engine/core.ts';
+import { ageOf, add, archmage, beds, dateOf, freeRoom, isLent, moonOf, seasonOf, take, total, usable } from '../src/engine/core.ts';
 import { effort, focusFactor, maxHealth, skillFactor } from '../src/engine/mages.ts';
 import { dietOf, focusStep, schoolMeditation } from '../src/engine/daily.ts';
 import { canCopy, taskError } from '../src/engine/tasks.ts';
+import { travelError } from '../src/engine/travel.ts';
+import { booksOf, copyFee, hops, offersOf, priceFactor, sellPrice } from '../src/engine/world.ts';
 import { computeScore } from '../src/engine/score.ts';
-import { LOOKS } from '../src/engine/data.ts';
+import { LOOKS, REGIONS, SITES } from '../src/engine/data.ts';
 import type { GameState, Orientation, Task } from '../src/shared/types.ts';
 
 const game = (orientation: Orientation = 'scribes', seed = 1) => newGame({ school: 'Prueba', seed, orientation });
 const mage = (s: GameState) => s.mages.find((m) => m.rank === 'mage')!;
+const free = (i: number) => SITES.flatMap((p, k) => (p.for ? [] : [k]))[i + 1]!;
 const all = (t: Task | null): [typeof t, typeof t, typeof t, typeof t] => [t, t, t, t];
 const feed = (s: GameState) => { for (const p of ['bread', 'legume', 'cereal', 'fruit', 'meat', 'vegetable']) { s.store[p] = []; add(s, p, 12); } };
 
@@ -183,7 +186,7 @@ describe('§10.3 Almacén', () => {
 
 describe('§11-§15 Edificios, mercado y puntos', () => {
   it('la obra cobra, tarda lo indicado y sube el nivel', () => {
-    const s = game(); expect(apply(s, { type: 'build', building: 'cellar' }).ok).toBe(true);
+    const s = game(); expect(apply(s, { type: 'build', building: 'cellar', site: free(0) }).ok).toBe(true);
     expect(s.gold).toBe(9500); advance(s, 11 * 4); expect(s.buildings.cellar!.level).toBe(0);
     advance(s, 4); expect(s.buildings.cellar!.level).toBe(1);
   });
@@ -192,8 +195,9 @@ describe('§11-§15 Edificios, mercado y puntos', () => {
     expect(buildCost('library', 2).gold).toBe(11250);
   });
   it('comprar cuesta el 130 % y vender da el 60 %', () => {
-    const s = game(), g = s.gold; apply(s, { type: 'buy', product: 'iron', qty: 10 }); expect(s.gold).toBe(g - 78);
-    apply(s, { type: 'sell', product: 'iron', qty: 10 }); expect(s.gold).toBe(g - 78 + 36);
+    const s = game(), g = s.gold, f = priceFactor(s, 'iron'), cost = Math.ceil(78 * f); s.offices[s.region]!.tax = 0;
+    apply(s, { type: 'buy', product: 'iron', qty: 10 }); expect(s.gold).toBe(g - cost);
+    apply(s, { type: 'sell', product: 'iron', qty: 10 }); expect(s.gold).toBeGreaterThanOrEqual(g - cost + Math.floor(36 * f) - 1); expect(s.gold).toBeLessThanOrEqual(g - cost + 36 * f);
   });
   it.each([-5, 0, 1.5, NaN])('rechaza cantidades inválidas: %s', (qty) => {
     const s = game(), copy = structuredClone(s);
@@ -255,5 +259,110 @@ describe('§11.2 Edificios avanzados y especialistas', () => {
   it('una partida guardada antes de existir estos edificios se puede cargar', () => {
     const s = game(); for (const id of ['necroTower', 'observatory', 'summoningCircle', 'runeForge']) delete s.buildings[id];
     advance(upgrade(s), 40); expect(s.buildings.necroTower!.level).toBe(0);
+  });
+});
+
+describe('§11 Parcelas', () => {
+  it('los edificios iniciales tienen su sitio; los demás, el que elija el jugador', () => {
+    const s = game(); expect(SITES[s.sites.tower!]!.for).toBe('tower'); expect(s.sites.garden).toBeUndefined(); expect(s.sites.mill).toBeUndefined();
+    const before = structuredClone(s);
+    expect(apply(s, { type: 'build', building: 'mill' })).toEqual({ ok: false, error: 'needs-site' });
+    expect(apply(s, { type: 'build', building: 'mill', site: s.sites.tower! })).toEqual({ ok: false, error: 'site-taken' });
+    expect(apply(s, { type: 'build', building: 'mill', site: s.sites.library! })).toEqual({ ok: false, error: 'site-taken' });
+    expect(apply(s, { type: 'build', building: 'mill', site: 999 })).toEqual({ ok: false, error: 'site-taken' });
+    expect(s).toEqual(before);
+    expect(apply(s, { type: 'build', building: 'mill', site: free(5) }).ok).toBe(true); expect(s.sites.mill).toBe(free(5));
+  });
+  it('una partida antigua recibe parcelas, túnicas y mundo sin repetir sitio', () => {
+    const s = game('breeders'); s.buildings.mill!.level = 1;
+    for (const k of ['sites', 'rivals', 'offices', 'letters', 'glut'] as const) delete (s as Partial<GameState>)[k];
+    for (const m of s.mages) delete (m as Partial<typeof m>).robeUntil;
+    upgrade(s); const used = Object.values(s.sites); expect(new Set(used).size).toBe(used.length); expect(s.sites.mill).toBeDefined(); expect(s.rivals).toHaveLength(96);
+    expect(upgrade(structuredClone(s))).toEqual(s); advance(s, 40); expect(s.mages[0]!.robeUntil).toBeGreaterThan(0);
+  });
+});
+
+describe('§16 Rivales y mercado', () => {
+  it('8 regiones con 12 escuelas y un Magíster cada una; se llega a pie a cualquiera', () => {
+    const s = game(); expect(Object.keys(REGIONS)).toHaveLength(8);
+    for (const r in REGIONS) { expect(s.rivals.filter((x) => x.region === r)).toHaveLength(12); expect(s.offices[r]!.holder).toBeGreaterThan(0); for (const q of REGIONS[r]!.near) expect(REGIONS[q]!.near).toContain(r); }
+    expect(hops('andalus', 'scandinavia')).toBeGreaterThan(1);
+  });
+  it.each(Object.keys(REGIONS))('se puede empezar en %s, con nombres y escritura propios', (region) => {
+    const s = newGame({ school: 'Prueba', seed: 3, orientation: 'scribes', region }); expect(s.mages[1]!.script).toBe(REGIONS[region]!.script); feed(s); advance(s, 40); expect(s.mages.length).toBeGreaterThan(3);
+  });
+  it('vender mucho de lo mismo satura la ciudad, y se le pasa', () => {
+    const s = game(); s.offices[s.region]!.tax = 0; const p = sellPrice(s, 'wood'); apply(s, { type: 'sell', product: 'wood', qty: 1000 });
+    const low = sellPrice(s, 'wood'); expect(low).toBeLessThan(p * 0.9); s.glut.wood! *= 0.1; expect(sellPrice(s, 'wood')).toBeGreaterThan(low);
+  });
+  it('el trueque mueve existencias de verdad y nunca da dinero de ida y vuelta', () => {
+    const s = game(), r = s.rivals.find((x) => x.region === s.region && offersOf(s, x).some((o) => o.side === 'sells'))!, o = offersOf(s, r).find((x) => x.side === 'sells')!, had = total(s, o.product);
+    expect(apply(s, { type: 'trade', rival: r.id, product: o.product, side: 'buy', qty: o.qty + 1 }).ok).toBe(false);
+    expect(apply(s, { type: 'trade', rival: r.id, product: o.product, side: 'buy', qty: 1 }).ok).toBe(true); expect(total(s, o.product)).toBe(had + 1); expect(r.attitude).toBeGreaterThan(50);
+    for (const x of s.rivals) { x.attitude = 100; for (const q of offersOf(s, x)) if (q.side === 'sells') expect(q.price).toBeGreaterThan(sellPrice(s, q.product)); }
+  });
+});
+
+describe('§12 Viajes y cartas', () => {
+  const ready = () => { const s = game(), m = mage(s); s.lastEventDay = 1e6; feed(s); Object.assign(m.skills, { talent: 100, dexterity: 100, erudition: 100 }); for (const p of ['parchment', 'ink', 'quill']) add(s, p, 120); s.gold = 1e5; const r = s.rivals.find((x) => x.region === s.region)!; r.shelf = ['growth', ...r.shelf.filter((k) => k !== 'growth')]; r.attitude = 90; return { s, m, r }; };
+  const days = (s: GameState, n: number) => { for (let i = 0; i < n; i++) { feed(s); s.mages.forEach((m) => { m.health = 90; }); advance(s, 4); } };
+  it('se pide permiso por carta, se viaja, se copia y se vuelve con el grimorio', () => {
+    const { s, m, r } = ready(), book = 'growth:1'; expect(booksOf(r)).toContain(book);
+    const plan = { mageId: m.id, rival: r.id, purpose: 'copy' as const, book };
+    expect(travelError(s, plan)).toBe('no-permit'); expect(apply(s, { type: 'sendLetter', rival: r.id, kind: 'permit' }).ok).toBe(true);
+    expect(apply(s, { type: 'sendLetter', rival: r.id, kind: 'permit' })).toEqual({ ok: false, error: 'letter-pending' });
+    days(s, 3); const gold = s.gold, paper = usable(s, 'parchment'), fee = copyFee(r);
+    expect(apply(s, { type: 'travel', ...plan }).ok).toBe(true); expect(s.gold).toBe(gold - fee); expect(usable(s, 'parchment')).toBe(paper - 25);
+    m.schedule = all({ kind: 'chop' }); days(s, 1); expect(m.done).toEqual([]); expect(m.trip?.phase).toBe('out');
+    days(s, 40); expect(m.trip).toBeUndefined(); expect(s.books.find((b) => b.spell === 'growth')!.pages).toBeGreaterThan(150);
+  });
+  it('con mala fama no hay permiso; una visita mejora el trato', () => {
+    const { s, m, r } = ready(); r.attitude = 10; apply(s, { type: 'sendLetter', rival: r.id, kind: 'permit' }); days(s, 3); expect(r.permitUntil).toBe(0);
+    const was = r.attitude; apply(s, { type: 'travel', mageId: m.id, rival: r.id, purpose: 'visit' }); days(s, 8); expect(r.attitude).toBeGreaterThan(was + 5); expect(m.trip).toBeUndefined();
+  });
+  it('los niveles III y IV no se copian en casa si nadie trajo el original', () => {
+    const { s, m } = ready(); for (const level of [1, 2]) s.books.push({ spell: 'prime', level, pages: 1, total: 1, condition: 100 });
+    m.schedule = all({ kind: 'copy', arg: 'prime:3' }); days(s, 2); expect(s.books.some((b) => b.level === 3)).toBe(false);
+  });
+});
+
+describe('§18 Magíster', () => {
+  const rich = () => { const s = game(); s.lastEventDay = 1e6; for (const m of s.mages) { m.skills.talent = 100; m.enlightened = true; } for (const id of ['prime', 'growth']) s.books.push({ spell: id, level: 4, pages: 40000, total: 40000, condition: 100 }); feed(s); advance(s, 4); return s; };
+  it('con puntos y votos se gana el cargo, se fijan impuestos y se pagan obras', () => {
+    const s = rich(), o = s.offices[s.region]!; for (const r of s.rivals) r.attitude = 100; o.holder = null; o.election = 3;
+    expect(apply(s, { type: 'stand', candidate: true }).ok).toBe(true); feed(s); advance(s, 16);
+    expect(o.holder).toBe(0); const p = computeScore(s); o.treasury = 5000; const r = s.rivals.find((x) => x.region === s.region)!;
+    expect(apply(s, { type: 'setTax', tax: 16 }).ok).toBe(false); expect(apply(s, { type: 'setTax', tax: 10 }).ok).toBe(true); expect(apply(s, { type: 'grant', rival: r.id }).ok).toBe(true); expect(o.treasury).toBe(3500);
+    expect(apply(s, { type: 'resign' }).ok).toBe(true); expect(o.holder).toBeNull(); expect(computeScore(s)).toBe(p - 2_000_000);
+  });
+  it('una escuela pequeña no se presenta, pero en toda elección sale alguien', () => {
+    const s = game(), o = s.offices[s.region]!; o.holder = null; o.election = 2; expect(apply(s, { type: 'stand', candidate: true })).toEqual({ ok: false, error: 'not-candidate' });
+    advance(s, 16); expect(o.holder).toBeGreaterThan(0); expect(s.chronicle.some((e) => e.key === 'office.elected')).toBe(true);
+  });
+  it('si muere nuestro Archimago, el cargo queda vacante', () => { const s = game(), o = s.offices[s.region]!; o.holder = 0; archmage(s)!.health = -50; advance(s, 4); expect(o.holder).toBeNull(); });
+});
+
+describe('Aula, túnicas, Cuaresma y criaturas de la fase 2', () => {
+  it('con maestro se aprende por encima de 40; sin él, no', () => {
+    const run = (teacher: boolean) => { const s = game(), [a, b] = s.mages.filter((m) => m.rank === 'mage') as [ReturnType<typeof mage>, ReturnType<typeof mage>]; s.buildings.classroom!.level = 1; for (const k in a.skills) { a.skills[k as 'vigor'] = 90; b.skills[k as 'vigor'] = 39.99; } b.schedule = all({ kind: 'learn' }); if (teacher) a.schedule = all({ kind: 'teach' }); advance(s, 4); return b.skills.erudition; };
+    expect(run(false)).toBe(40); expect(run(true)).toBeGreaterThan(40.05);
+  });
+  it('en Cuaresma el leñador come pescado sin castigo, y la carne le quita maná', () => {
+    expect([54, 55, 94, 95].map(isLent)).toEqual([false, true, true, false]);
+    const eat = (food: string) => { const s = game(), m = mage(s); s.tick = 60 * 4; s.lastEventDay = 1e6; s.store = {}; add(s, food, 30); m.health = 80; m.focus = 60; m.schedule = [{ kind: 'chop' }, { kind: 'chop' }, { kind: 'chop' }, null]; advance(s, 4); return m; };
+    expect(eat('fish').focus - eat('meat').focus).toBeGreaterThanOrEqual(5); expect(eat('fish').health).toBeGreaterThan(80);
+  });
+  it('se teje con lana o seda y cada mago estrena túnica cuando se le rompe', () => {
+    const s = game(), m = mage(s); s.lastEventDay = 1e6; feed(s); s.buildings.weavery!.level = 1; add(s, 'silk', 20); m.robeUntil = 0; m.schedule = all({ kind: 'weave', arg: 'robe' }); advance(s, 8);
+    expect(m.robeUntil).toBeGreaterThan(700); expect(usable(s, 'silk')).toBeLessThan(20);
+  });
+  it('los grifos viven en la caballeriza y no quitan sitio en el criadero', () => {
+    const s = game(); s.gold = 1e5; s.buildings.pens!.level = 1; expect(apply(s, { type: 'buyCreature', kind: 'griffin', sex: 'f' })).toEqual({ ok: false, error: 'no-pen-room' });
+    s.buildings.stable!.level = 1; const pens = freeRoom(s, 'emberHen'); for (const sex of ['f', 'm'] as const) expect(apply(s, { type: 'buyCreature', kind: 'griffin', sex }).ok).toBe(true);
+    expect(freeRoom(s, 'griffin')).toBe(0); expect(freeRoom(s, 'emberHen')).toBe(pens);
+  });
+  it('con Salón de aprendices llega uno cada 60 días', () => {
+    const s = game(); s.buildings.apprenticeHall!.level = 1; s.lastEventDay = 1e6; for (let i = 0; i < 61; i++) { feed(s); s.mages.forEach((m) => { m.focus = 80; m.health = 90; }); advance(s, 4); }
+    expect(s.chronicle.some((e) => e.key === 'apprentice.arrived')).toBe(true);
   });
 });

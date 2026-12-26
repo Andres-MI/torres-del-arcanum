@@ -4,5 +4,47 @@
     "m": ["Bernat", "Guillem", "Ramón", "Pedro", "Sancho", "García", "Íñigo", "Nuño", "Gonzalo", "Rodrigo", "Martín", "Diego", "Lope", "Álvaro", "Berenguer", "Arnau", "Domingo", "Munio", "Velasco", "Ordoño", "Galindo", "Fortún", "Tello", "Beltrán"],
     "f": ["Urraca", "Elvira", "Sancha", "Teresa", "Mencía", "Toda", "Jimena", "Constanza", "Leonor", "Estefanía", "Berenguela", "Aldonza", "Ermesenda", "Guisla", "Oria", "Violante", "Inés", "Dulce"],
     "places": ["Vic", "Jaca", "Soria", "Burgos", "Ávila", "Huesca", "Lleida", "Girona", "Zamora", "Toro", "Sepúlveda", "Nájera", "Tarazona", "Calatayud", "Daroca", "Medina", "Osma", "Cuéllar", "Ripoll", "Besalú", "Cardona", "Segovia"]
+  },
+  "andalus": {
+    "script": "arabic",
+    "m": ["Yusuf", "Ahmad", "Umar", "Ibrahim", "Abdallah", "Muhammad", "Sulayman", "Musa", "Tariq", "Hisham", "Yahya", "Idris", "Zayd", "Marwan", "Nasr", "Harun"],
+    "f": ["Fátima", "Zaynab", "Aisha", "Maryam", "Salma", "Nur", "Layla", "Subh", "Hafsa", "Wallada", "Zahra", "Buthayna", "Safiya", "Itimad"],
+    "places": ["Córdoba", "Sevilla", "Granada", "Almería", "Málaga", "Jaén", "Murcia", "Valencia", "Denia", "Ronda", "Badajoz", "Mérida", "Écija", "Baeza", "Úbeda", "Niebla", "Silves", "Játiva"]
+  },
+  "france": {
+    "script": "latin",
+    "m": ["Guillaume", "Hugues", "Raoul", "Thibaut", "Geoffroy", "Renaud", "Gautier", "Aubert", "Étienne", "Bertrand", "Gilles", "Foulques", "Baudouin", "Robert", "Anselme", "Yves"],
+    "f": ["Aliénor", "Mahaut", "Héloïse", "Adèle", "Aveline", "Perrine", "Isabeau", "Ermengarde", "Blanche", "Mathilde", "Gisèle", "Agnès", "Odette", "Aude"],
+    "places": ["Chartres", "Reims", "Cluny", "Tours", "Orléans", "Laon", "Amiens", "Troyes", "Sens", "Auxerre", "Poitiers", "Limoges", "Toulouse", "Narbonne", "Bourges", "Nevers", "Vézelay", "Dijon"]
+  },
+  "empire": {
+    "script": "latin",
+    "m": ["Konrad", "Heinrich", "Otto", "Dietrich", "Ulrich", "Gerhard", "Albrecht", "Wolfram", "Hartmann", "Leopold", "Ruprecht", "Bruno", "Eberhard", "Volkmar", "Gunther", "Lothar"],
+    "f": ["Hildegard", "Mechthild", "Kunigunde", "Adelheid", "Gertrud", "Irmgard", "Jutta", "Uta", "Richeza", "Hedwig", "Ottilie", "Sophia", "Walburga", "Berta"],
+    "places": ["Colonia", "Maguncia", "Bamberg", "Worms", "Espira", "Fulda", "Ratisbona", "Augsburgo", "Erfurt", "Goslar", "Aquisgrán", "Tréveris", "Magdeburgo", "Passau", "Constanza", "Hildesheim", "Núremberg", "Lubeca"]
+  },
+  "italy": {
+    "script": "latin",
+    "m": ["Guido", "Ugo", "Lanfranco", "Enrico", "Alberico", "Matteo", "Pietro", "Corrado", "Bonifacio", "Rolando", "Tancredi", "Ruggero", "Landolfo", "Azzo", "Oberto", "Gualtiero"],
+    "f": ["Matilde", "Beatrice", "Imelda", "Costanza", "Trotula", "Gisla", "Berta", "Emilia", "Adelasia", "Sighelgaita", "Bianca", "Altruda", "Sibilla", "Teodora"],
+    "places": ["Bolonia", "Pisa", "Siena", "Lucca", "Padua", "Módena", "Rávena", "Verona", "Pavía", "Salerno", "Amalfi", "Génova", "Cremona", "Parma", "Asís", "Espoleto", "Bari", "Ancona"]
+  },
+  "byzantium": {
+    "script": "greek",
+    "m": ["Alexios", "Nikephoros", "Basileios", "Manuel", "Theodoros", "Ioannes", "Michael", "Leon", "Andronikos", "Konstantinos", "Stephanos", "Niketas", "Romanos", "Georgios", "Isaakios", "Eustathios"],
+    "f": ["Anna", "Theodora", "Eirene", "Zoe", "Eudokia", "Maria", "Euphrosyne", "Helene", "Thekla", "Kassia", "Theophano", "Xene", "Sophia", "Ioanna"],
+    "places": ["Tesalónica", "Nicea", "Éfeso", "Trebisonda", "Atenas", "Corinto", "Tebas", "Edesa", "Adrianópolis", "Esmirna", "Patras", "Mistrá", "Rodas", "Naxos", "Amorio", "Sínope", "Nicomedia", "Filipópolis"]
+  },
+  "scandinavia": {
+    "script": "runic",
+    "m": ["Bjorn", "Erik", "Harald", "Olaf", "Sigurd", "Knut", "Leif", "Ragnar", "Torstein", "Gunnar", "Ivar", "Haakon", "Orm", "Sven", "Hallvard", "Snorri"],
+    "f": ["Astrid", "Ingrid", "Gudrun", "Sigrid", "Ragnhild", "Thora", "Freydis", "Helga", "Solveig", "Gunnhild", "Asa", "Ulfhild", "Bergljot", "Yrsa"],
+    "places": ["Uppsala", "Sigtuna", "Lund", "Roskilde", "Ribe", "Bergen", "Nidaros", "Hedeby", "Birka", "Kaupang", "Oslo", "Viborg", "Skara", "Aarhus", "Tønsberg", "Visby", "Skálholt", "Hólar"]
+  },
+  "england": {
+    "script": "latin",
+    "m": ["William", "Godwin", "Edmund", "Osbert", "Walter", "Ralph", "Alfred", "Wulfric", "Gilbert", "Hugh", "Aldred", "Roger", "Simon", "Leofric", "Reginald", "Thomas"],
+    "f": ["Edith", "Matilda", "Godiva", "Emma", "Rohese", "Aldith", "Wulfrun", "Maud", "Avice", "Cecily", "Hawise", "Goda", "Isolda", "Mabel"],
+    "places": ["York", "Lincoln", "Winchester", "Durham", "Ely", "Oxford", "Exeter", "Norwich", "Gloucester", "Worcester", "Canterbury", "Whitby", "Bath", "Chester", "Hereford", "Wells", "Ripon", "Glastonbury"]
   }
 }

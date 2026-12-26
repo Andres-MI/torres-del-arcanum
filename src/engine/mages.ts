@@ -1,6 +1,6 @@
 /** Generación de magos, aspecto, habilidades y multiplicadores (§5, §6). */
 import type { GameState, Mage, Rank, Sex, Skill, TaskKind } from '../shared/types.ts';
-import { B, LOOKS, NAMES } from './data.ts';
+import { B, LOOKS, NAMES, REGIONS } from './data.ts';
 import { YEAR, ageOf, chance, dayOf, int, log, pick, random } from './core.ts';
 
 const SKILLS: Skill[] = ['vigor', 'dexterity', 'talent', 'erudition', 'presence', 'scripts'];
@@ -36,10 +36,10 @@ export function createMage(s: GameState, rank: Rank, settled: boolean, ages: [nu
   // Prefiere un color de túnica que nadie lleve.
   const cloths = Object.keys(LOOKS.cloth), free = cloths.filter((c) => !s.mages.some((m) => m.look.cloth === c));
   const m: Mage = {
-    id: s.nextId++, name, sex, script: names.script, rank,
+    id: s.nextId++, name, sex, script: REGIONS[s.region]!.script, rank,
     birthDay: day - age * YEAR - int(s, 0, YEAR - 1), joinedDay: day, skills,
     focus: B.start.focus, health: 100, illness: null, enlightened: false,
-    schedule: [null, null, null, null], done: [], streak: {}, settled, isolatedUntil: 0,
+    schedule: [null, null, null, null], done: [], streak: {}, settled, isolatedUntil: 0, robeUntil: day + B.school.robeDays,
     look: { figure: '', cloth: pick(s, free.length ? free : cloths), hair: age >= GREY_AGE ? 'cano' : pick(s, hairs), skin: pick(s, Object.keys(LOOKS.skin)) },
   };
   m.health = maxHealth(m, day);
@@ -71,7 +71,7 @@ export const skillFactor = (main: number, dexterity: number): number => 0.3 + (1
 export const focusFactor = (focus: number): number => 0.5 + focus / 100;
 export const healthFactor = (m: Mage): number => (!m.illness ? 1 : m.illness.level === 'critical' ? 0 : B.health[m.illness.level].work);
 export const effort = (m: Mage, skill: Skill): number => skillFactor(m.skills[skill], m.skills.dexterity) * focusFactor(m.focus) * healthFactor(m);
-export const canWork = (m: Mage, day: number): boolean => m.illness?.level !== 'critical' && m.isolatedUntil <= day;
+export const canWork = (m: Mage, day: number): boolean => m.illness?.level !== 'critical' && m.isolatedUntil <= day && !m.trip;
 
 export function train(m: Mage, kind: TaskKind, skill: Skill | null): void {
   if (!skill) return;

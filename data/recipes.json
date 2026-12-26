@@ -13,5 +13,8 @@
   "healthPotion": { "task": "distill", "out": 3,  "in": { "herbs": 2, "honey": 1, "water": 1, "flask": 3 }, "erudition": 20 },
   "focusElixir":  { "task": "distill", "out": 2,  "in": { "moonflower": 1, "moss": 2, "water": 1, "flask": 2 }, "erudition": 35 },
   "growthTonic":  { "task": "distill", "out": 2,  "in": { "herbs": 3, "dust": 1, "flask": 2 }, "erudition": 25 },
-  "rune":         { "task": "forge",   "out": 1.5, "in": { "iron": 2, "crystal": 1 } }
+  "rune":         { "task": "forge",   "out": 1.5, "in": { "iron": 2, "crystal": 1 } },
+  "beastSalve":   { "task": "distill", "out": 2,  "in": { "mucus": 2, "moss": 1, "flask": 2 }, "erudition": 30 },
+  "vigilWater":   { "task": "distill", "out": 3,  "in": { "honey": 2, "mandrake": 1, "flask": 3 }, "erudition": 50 },
+  "robe":         { "task": "weave",   "out": 1,  "in": { "wool": 3 }, "alt": { "silk": 2 } }
 }

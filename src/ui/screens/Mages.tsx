@@ -3,7 +3,7 @@ import type { Game } from '../App.tsx';
 import type { GameState, Mage, Schedule, Skill, Task, TaskKind } from '../../shared/types.ts';
 import { ageOf, dayOf, hasBook } from '../../engine/core.ts';
 import { maxHealth } from '../../engine/mages.ts';
-import { canCopy, taskError } from '../../engine/tasks.ts';
+import { canCopy, mustTravel, taskError } from '../../engine/tasks.ts';
 import { SPELLS, TASKS } from '../../engine/data.ts';
 import { ILL, SKILL, SLOTS, taskName } from '../es.ts';
 import { Figure } from '../sprites/Figure.tsx';
@@ -16,7 +16,7 @@ function options(s: GameState, m: Mage): Task[] {
   for (const kind of Object.keys(TASKS) as TaskKind[]) {
     if (kind === 'copy') for (const [id, d] of Object.entries(SPELLS)) {
       const level = Array.from({ length: d.levels }, (_, i) => i + 1).find((n) => !hasBook(s, id, n));
-      if (level && canCopy(m, level)) list.push({ kind, arg: `${id}:${level}` });
+      if (level && canCopy(m, level) && !mustTravel(s, id, level)) list.push({ kind, arg: `${id}:${level}` });
     } else if (TASKS[kind].args) for (const arg of TASKS[kind].args!) list.push({ kind, arg });
     else { list.push({ kind }); if (kind === 'garden') list.push({ kind, arg: 'hay' }); }
   }
@@ -35,14 +35,14 @@ export function Mages({ s, act }: Game) {
       {view === 'cards' && <div className="cards">{s.mages.map((x) => (
         <button key={x.id} className="mini" onClick={() => setOpen(x.id)}>
           <b>{x.name}</b><Figure look={x.look} label="" />
-          <span>{title(x)}, {ageOf(x, day)} años{x.illness && <em className="warn">. {ILL[x.illness.level]}</em>}</span>
+          <span>{title(x)}, {ageOf(x, day)} años{x.trip && <em className="busy">. De viaje</em>}{x.illness && <em className="warn">. {ILL[x.illness.level]}</em>}</span>
           <Bar label="Salud" value={x.health} max={maxHealth(x, day)} /><Bar label="Maná" value={x.focus} max={100} />
           <span className="six">{(Object.keys(SKILL) as Skill[]).map((k) => <Bar key={k} label={SKILL[k]} value={x.skills[k]} max={100} plain />)}</span>
         </button>))}</div>}
       {view === 'tasks' && <><p className="note">Toca una franja para cambiar la tarea, o a un mago para ver su ficha. Con menos de dos meditaciones al día, el maná baja.</p>
       <div className="mages">{s.mages.map((x) => (
         <article key={x.id} className="mage">
-          <button className="portrait" onClick={() => setOpen(x.id)}><Figure look={x.look} label="" /><span><b>{x.name}</b><small>{title(x)}{!x.settled && ', sin oficio aún'}{x.illness && `. ${ILL[x.illness.level]}`}</small></span></button>
+          <button className="portrait" onClick={() => setOpen(x.id)}><Figure look={x.look} label="" /><span><b>{x.name}</b><small>{title(x)}{!x.settled && ', sin oficio aún'}{x.trip && '. De viaje'}{x.illness && `. ${ILL[x.illness.level]}`}</small></span></button>
           <div className="bars"><Bar label="Maná" value={x.focus} max={100} /><Bar label="Salud" value={x.health} max={maxHealth(x, day)} /></div>
           <div className="slots">{x.schedule.map((t, i) => <button key={i} data-empty={!t || undefined} data-now={i === s.tick % 4 || undefined} onClick={() => setSlot({ id: x.id, i })}><small>{SLOTS[i]}</small>{taskName(t)}</button>)}</div>
         </article>))}</div></>}

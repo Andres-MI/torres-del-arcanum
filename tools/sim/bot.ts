@@ -1,13 +1,15 @@
 /** Jugador automático sencillo: sirve para probar que la partida se sostiene y para medir el ritmo. */
 import type { Command, GameState, Mage, Specialty, Task } from '../../src/shared/types.ts';
-import { apply, buildCost, studyError } from '../../src/engine/game.ts';
-import { dayOf, hasBook, levelOf, penRoom, room, seasonOf, usable } from '../../src/engine/core.ts';
-import { canCopy } from '../../src/engine/tasks.ts';
+import { apply, buildCost, needsSite, studyError } from '../../src/engine/game.ts';
+import { archmage, dayOf, freeSites, hasBook, levelOf, penRoom, room, seasonOf, usable } from '../../src/engine/core.ts';
+import { canCopy, mustTravel } from '../../src/engine/tasks.ts';
+import { packFor, travelError } from '../../src/engine/travel.ts';
+import { booksOf, canStand, hops, offersOf } from '../../src/engine/world.ts';
 import { dietOf } from '../../src/engine/daily.ts';
 import { PRODUCTS, SPECIALTIES, SPELLS } from '../../src/engine/data.ts';
 
 const MED: Task = { kind: 'meditate' };
-const PLAN = ['library', 'granary', 'infirmary', 'warehouse', 'mill', 'workshop', 'mausoleum', 'hearth', 'laboratory', 'cellar', 'garden', 'meditationHall', 'library', 'dormitory', 'stoneGarden', 'runeForge', 'observatory', 'pens', 'summoningCircle', 'necroTower'];
+const PLAN = ['library', 'granary', 'infirmary', 'warehouse', 'mill', 'workshop', 'mausoleum', 'hearth', 'laboratory', 'cellar', 'garden', 'meditationHall', 'library', 'dormitory', 'stoneGarden', 'runeForge', 'observatory', 'pens', 'summoningCircle', 'necroTower', 'apprenticeHall', 'classroom', 'weavery', 'council', 'guesthouse', 'stable'];
 const WANT = ['architecture:1', 'prime:1', 'prime:2', 'growth:1', 'healing:1', 'offering:1', 'presence:1', 'architecture:2', 'preservation:1', 'tongues:1', 'offering:2', 'growth:2', 'healing:2', 'presence:2', 'prime:3', 'offering:3', 'prime:4'];
 
 export function play(s: GameState): void {
@@ -26,12 +28,15 @@ export function play(s: GameState): void {
     if (m.specialty === 'summoner' && s.creatures.length < penRoom(s)) return { kind: 'summon', arg: 'mossGoat' };
     if (m.specialty === 'necromancer' && s.graves.length > 3) return { kind: 'necromancy' };
     if (sick && levelOf(s, 'infirmary') && m.rank === 'mage' && !m.illness && i === 1) return { kind: 'heal' };
-    const mine = next.find((k) => canCopy(m, +k.split(':')[1]!));
+    const mine = next.find((k) => { const [id, n] = k.split(':') as [string, string]; return canCopy(m, +n) && !mustTravel(s, id, +n); });
     if (m.rank === 'mage' && levelOf(s, 'library') && mine && (s.gold > 1200 || i === 1)) return { kind: 'copy', arg: mine };
     if (i % 3 === 0 && seasonOf(day) !== 'winter') return { kind: 'garden' };
     if (levelOf(s, 'laboratory') && room(s, 'healthPotion') > 15 && m.rank === 'mage' && m.skills.erudition >= 25 && usable(s, 'herbs') >= 2) return { kind: 'distill', arg: 'healthPotion' };
     if (s.forest > 60 && seasonOf(day) !== 'winter' && i % 2) return { kind: 'gather' };
-    if (m.rank === 'mage' && i % 3 !== 1) return { kind: 'mine', arg: 'stone' };
+    if (levelOf(s, 'weavery') && usable(s, 'wool') > 5 && i % 4 === 2) return { kind: 'weave', arg: 'robe' };
+    if (levelOf(s, 'classroom') && m.rank === 'apprentice') return { kind: 'learn' };
+    // Con la ciudad harta de piedra, cristal.
+    if (m.rank === 'mage' && i % 3 !== 1) return { kind: 'mine', arg: (s.glut.stone ?? 0) > 6000 ? 'crystal' : 'stone' };
     return i % 2 ? { kind: 'fish' } : { kind: 'chop' };
   };
   s.mages.forEach((m, i) => {
@@ -57,6 +62,23 @@ export function play(s: GameState): void {
   }
   if (levelOf(s, 'library')) for (const p of ['parchment', 'ink', 'quill']) if (usable(s, p) < 4) did({ type: 'buy', product: p, qty: 10 });
   for (const p of [...(levelOf(s, 'laboratory') ? [] : ['herbs', 'honey']), 'mandrake', 'moonflower', 'mushroom', 'vegetable', 'moss', 'galls']) { const q = Math.floor(usable(s, p)) - (wants.includes(p) ? 40 : 10); if (q > 0) did({ type: 'sell', product: p, qty: q }); }
+  // El mundo: permisos, viajes para copiar los niveles altos, trueque, visitas y elecciones.
+  if (levelOf(s, 'weavery') && usable(s, 'wool') < 12) did({ type: 'buy', product: 'wool', qty: 12 });
+  const away = next.find((k) => { const [id, n] = k.split(':') as [string, string]; return mustTravel(s, id, +n) && !s.mages.some((m) => m.trip?.book === k) && s.mages.some((m) => m.rank === 'mage' && canCopy(m, +n)); });
+  if (away && s.gold > 5000 && !s.mages.some((m) => m.trip)) {
+    const hosts = s.rivals.filter((r) => booksOf(r).includes(away)).sort((a, b) => hops(s.region, a.region) - hops(s.region, b.region) || b.attitude - a.attitude), host = hosts.find((r) => r.permitUntil > day + 15) ?? hosts[0];
+    if (host && host.permitUntil <= day) did({ type: 'sendLetter', rival: host.id, kind: host.attitude >= 40 ? 'permit' : 'gift' });
+    else if (host) {
+      for (const [p, q] of Object.entries(packFor(s, away))) { const n = Math.ceil(q - usable(s, p)); if (n > 0) did({ type: 'buy', product: p, qty: n }); }
+      const m = s.mages.find((x) => !travelError(s, { mageId: x.id, rival: host.id, purpose: 'copy', book: away }));
+      if (m) did({ type: 'travel', mageId: m.id, rival: host.id, purpose: 'copy', book: away });
+    }
+  }
+  if (day % 5 === 0) for (const r of s.rivals.filter((x) => x.region === s.region)) for (const o of offersOf(s, r)) if (o.side === 'buys') { const n = Math.min(o.qty, Math.floor(usable(s, o.product)) - 5); if (n > 0) did({ type: 'trade', rival: r.id, product: o.product, side: 'sell', qty: n }); }
+  const office = s.offices[s.region]!;
+  if (office.election !== null) {
+    if (canStand(s) && archmage(s)) { did({ type: 'stand', candidate: true }); for (const r of s.rivals) if (r.region === s.region && r.attitude >= 50) did({ type: 'sendLetter', rival: r.id, kind: 'vote' }); }
+  } else if (office.holder === 0 && office.treasury > 1500) did({ type: 'grant', rival: s.rivals.find((r) => r.region === s.region)!.id });
   const busy = Object.values(s.buildings).some((b) => b.work);
   if (levelOf(s, 'laboratory')) for (const [p, n] of [['honey', 3], ['flask', 9], ['water', 5]] as const) if (usable(s, p) < n) did({ type: 'buy', product: p, qty: 12 });
   if (levelOf(s, 'runeForge') && usable(s, 'iron') < 20) did({ type: 'buy', product: 'iron', qty: 40 });
@@ -69,6 +91,6 @@ export function play(s: GameState): void {
     const cost = buildCost(id, lvl + 1);
     if (s.gold < cost.gold + 1800 + 250 * s.mages.length) continue;
     for (const p of ['wood', 'stone', 'iron', 'crystal'] as const) { const q = Math.ceil(cost[p] - usable(s, p)); if (q > 0) did({ type: 'buy', product: p, qty: q }); }
-    if (did({ type: 'build', building: id })) break;
+    if (did({ type: 'build', building: id, ...(needsSite(s, id) ? { site: freeSites(s)[0]! } : {}) })) break;
   }
 }

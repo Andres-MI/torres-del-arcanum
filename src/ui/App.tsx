@@ -10,14 +10,15 @@ import { Works } from './screens/Works.tsx';
 import { Stores } from './screens/Stores.tsx';
 import { Land } from './screens/Land.tsx';
 import { Library } from './screens/Library.tsx';
+import { World } from './screens/World.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Start } from './screens/Start.tsx';
 import { Chronicle } from './screens/Chronicle.tsx';
 
 const SLOT_MS = 30 * 60 * 1000;
-export type Game = { s: GameState; act: (c: Command) => boolean; go: (tab: Tab) => void };
-export type Tab = 'home' | 'mages' | 'works' | 'stores' | 'land' | 'library' | 'settings';
-const TABS: [Tab, string][] = [['home', 'Escuela'], ['mages', 'Magos'], ['works', 'Obras'], ['stores', 'Almacén'], ['land', 'Campo'], ['library', 'Libros']];
+export type Game = { s: GameState; act: (c: Command) => boolean; go: (tab: Tab) => void; /** Elegir en el plano la parcela de un edificio nuevo. */ place: (building: string | null) => void };
+export type Tab = 'home' | 'mages' | 'works' | 'stores' | 'land' | 'library' | 'world' | 'settings';
+const TABS: [Tab, string][] = [['home', 'Escuela'], ['mages', 'Magos'], ['works', 'Obras'], ['stores', 'Almacén'], ['land', 'Campo'], ['library', 'Libros'], ['world', 'Mundo']];
 
 /** Pone la partida al día con las franjas que han pasado en tiempo real. */
 export function catchUp(save: Save, now: number): Save {
@@ -32,7 +33,7 @@ export function catchUp(save: Save, now: number): Save {
 function sample(old: GameState): GameState {
   const s = structuredClone(old);
   for (const b of Object.values(s.buildings)) { b.level = Math.max(1, b.level); b.work = null; }
-  s.gold += 50_000;
+  upgrade(s); s.gold += 50_000;
   for (const m of s.mages) if (m.rank !== 'apprentice') for (const k of ['vigor', 'dexterity', 'talent', 'erudition'] as const) m.skills[k] = Math.max(65, m.skills[k]);
   if (!s.graves.length) for (const name of ['Anselm de Reims', 'Hilda de York', 'Bernat de Vic']) s.graves.push({ name, day: 0, age: 71, enlightened: false });
   return s;
@@ -42,6 +43,7 @@ export function App() {
   const [save, setSave] = useState<Save | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>('home');
   const [reading, setReading] = useState(false);
+  const [placing, setPlacing] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const ref = useRef(save);
   const put = useCallback((v: Save) => {
@@ -88,7 +90,8 @@ export function App() {
     put({ ...ref.current!, state });
     return true;
   };
-  const game: Game = { s, act, go: setTab };
+  const go = (t: Tab) => { setTab(t); setPlacing(null); };
+  const game: Game = { s, act, go, place: (b) => { setPlacing(b); setTab('home'); window.scrollTo(0, 0); } };
   const closeChronicle = () => { setReading(false); put({ ...ref.current!, seenTick: ref.current!.state.tick }); };
   const skip = (ticks: number) => {
     const state = structuredClone(ref.current!.state);
@@ -102,18 +105,19 @@ export function App() {
           <p>{d.day} de {MONTHS[d.month - 1]} de {d.year}. {SLOTS[d.slot]}, {SEASON[seasonOf(day)].toLowerCase()}, {MOON[moonOf(day)]}</p>
         </div>
         <div className="purse"><b>{Math.floor(s.gold).toLocaleString('es')}</b> oro</div>
-        <button className="quiet" onClick={() => setTab('settings')}>Ajustes</button>
+        <button className="quiet" onClick={() => go('settings')}>Ajustes</button>
       </header>
       <main key={tab}>
-        {tab === 'home' && <Home {...game} openChronicle={() => setReading(true)} />}
+        {tab === 'home' && <Home {...game} placing={placing} openChronicle={() => setReading(true)} />}
         {tab === 'mages' && <Mages {...game} />}
         {tab === 'works' && <Works {...game} />}
         {tab === 'stores' && <Stores {...game} />}
         {tab === 'land' && <Land {...game} />}
         {tab === 'library' && <Library {...game} />}
+        {tab === 'world' && <World {...game} />}
         {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
       </main>
-      <nav>{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>)}</nav>
+      <nav>{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
       {reading && <Chronicle s={s} since={save.seenTick} onClose={closeChronicle} />}
       {message}
     </div>

@@ -3,7 +3,7 @@
 Juego de gestión en tiempo real: diriges una escuela de magia en la Europa medieval.
 Organiza el día de tus magos, copia hechizos en otras escuelas, recolecta ingredientes, cría e invoca criaturas, destila pociones y asciende hasta Archimago Supremo.
 
-> Estado: fase 1 jugable. Una escuela, sin rivales ni viajes todavía.
+> Estado: fase 2 jugable. Ocho regiones con 96 escuelas rivales, viajes, cartas, trueque y elecciones a Magíster.
 
 ## Probarlo
 ```

@@ -2,7 +2,7 @@
  * Pincel isométrico, píxel a píxel. Coordenadas del mundo: x baja hacia la derecha, y baja hacia la izquierda, z sube.
  * Cada píxel guarda profundidad (qué tapa a qué), lugar (qué se toca) y luz propia. La luz viene de la izquierda.
  */
-export const W = 680, H = 500, OX = 340, OY = 96;
+export const W = 760, H = 560, OX = 380, OY = 110;
 export const project = (x: number, y: number, z = 0): [number, number] => [OX + x - y, OY + (x + y) / 2 - z];
 export const noise = (x: number, y: number): number => { let h = (Math.floor(x) * 374761393 + Math.floor(y) * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /** Ruido suave, para manchas grandes (musgo, hierba, tierra). */
@@ -100,14 +100,14 @@ export function scene(snow: boolean) {
   const barrel = (x: number, y: number, z = 0) => { tube(x, y, 2.6, z, z + 6, (_, v) => (v - z === 1 || v - z === 4 ? 0x4b4a48 : 0x9a6b3c)); ring(x, y, 1, z + 6, 30, (a, b, _, h) => put(a, b, h, 0x7d5530, 0, 1)); ring(x, y, 2, z + 6, 15, (a, b, _, h) => put(a, b, h, 0xb07f49, 0, 1)); };
   const crate = (x: number, y: number, z = 0, s = 5) => box(x, y, s, s, z, s, (u, v) => (u % s < 1 || (v - z) % s < 1 || Math.abs((u % s) - ((v - z) % s)) < 1 ? 0x7a5531 : 0xb58a53));
   const fence = (x0: number, y0: number, x1: number, y1: number, h = 6, c = 0x86623f) => { const l = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let a = 0; a <= l; a++) { const x = x0 + ((x1 - x0) * a) / l, y = y0 + ((y1 - y0) * a) / l; put(x, y, h - 2, c, 0, 0.5); put(x, y, h - 4, mul(c, 0.8), 0, 0.5); if (a % 6 === 0) post(x, y, 0, h, c); } };
-  /** Superficie de revolución a partir de un perfil (radio, altura): setas, calderos, calabazas, sombreros. */
+  /** Superficie de revolución a partir de un perfil (radio, altura). */
   const lathe = (cx: number, cy: number, n2: number, at: (k: number) => [number, number], tex: (deg: number, k: number, z: number) => number | [number, number], lean = 0, snowy = true) => {
     for (let j = 0; j <= n2; j++) { const k = j / n2, [r, h] = at(k), s = lean * k * k; ring(cx + s, cy - s, r, h, 44 / Math.max(r, 3), (x, y, t, z) => { const c = tex(t, k, z), lit = typeof c === 'number' ? 0 : c[1], base = typeof c === 'number' ? c : c[0]; put(x, y, z, lit ? base : mul(snowy && k > 0.45 ? white(base, x, y, 0.42) : base, round(t)), lit, 0.3); }); }
   };
   /** Cristal tallado; con z0 > 0 flota. */
   const crystal = (x: number, y: number, h: number, r: number, c: number, lit: number, z0 = 0) => { for (let z = 0; z < h; z++) { const w = r * Math.min(1, (z + (z0 ? 1 : h * 0.3)) / (h * 0.3), (h - z) / (h * 0.45)); for (let a = -w; a <= w; a += 0.5) put(x + a, y - a, z0 + z, mul(c, a < -w * 0.35 ? 1.25 : a < w * 0.2 ? 1.6 : 0.8), lit, 1); } };
-  /** Luz que flota sin poste: se enciende salvo al mediodía. */
-  const lantern = (x: number, y: number, on: boolean, z = 11) => { for (let a = -1; a < 3; a++) for (let b = -1; b < 3; b++) if ((a > -1 && a < 2) || (b > -1 && b < 2)) put(x + a - 0.5, y, z + b, on ? (a + b < 1 ? 0xfff4c8 : LAMP) : a + b < 1 ? 0xf6ecc8 : 0xc9b98a, on ? LAMP : 0, 2); };
+  /** Farol de hierro: se enciende salvo al mediodía. */
+  const lantern = (x: number, y: number, on: boolean, z = 11) => { post(x, y, 0, z, 0x3d3a3a); for (let a = -1; a < 3; a++) for (let b = -1; b < 3; b++) if ((a > -1 && a < 2) || (b > -1 && b < 2)) put(x + a - 0.5, y, z + b, on ? (a + b < 1 ? 0xfff4c8 : LAMP) : a + b < 1 ? 0xf6ecc8 : 0xc9b98a, on ? LAMP : 0, 2); };
   const glyph = (x: number, y: number, z: number, rows: string[], c: number, lit: number, near = 2) => rows.forEach((r, j) => [...r].forEach((q, i) => { if (q !== '.') put(x + i, y, z + rows.length - j, c, lit, near); }));
 
   /** Aplica sombras en el suelo, contornos, humo y la luz de la franja. */

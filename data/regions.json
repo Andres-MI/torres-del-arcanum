@@ -1,0 +1,10 @@
+{
+  "castile-aragon": {"script": "latin", "near": ["andalus", "france"], "cheap": ["wool", "cereal"], "cold": 1},
+  "andalus": {"script": "arabic", "near": ["castile-aragon"], "cheap": ["fruit", "herbs"], "cold": 0},
+  "france": {"script": "latin", "near": ["castile-aragon", "empire", "italy", "england"], "cheap": ["cereal", "cheese"], "cold": 1},
+  "empire": {"script": "latin", "near": ["france", "italy", "scandinavia", "byzantium"], "cheap": ["iron", "flour"], "cold": 1},
+  "italy": {"script": "latin", "near": ["france", "empire", "byzantium"], "cheap": ["ink", "silk"], "cold": 1},
+  "byzantium": {"script": "greek", "near": ["italy", "empire"], "cheap": ["silk", "salt"], "cold": 0},
+  "scandinavia": {"script": "runic", "near": ["empire", "england"], "cheap": ["fish", "wood"], "cold": 2},
+  "england": {"script": "latin", "near": ["france", "scandinavia"], "cheap": ["wool", "iron"], "cold": 1}
+}

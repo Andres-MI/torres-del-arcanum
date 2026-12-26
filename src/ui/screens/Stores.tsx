@@ -10,14 +10,16 @@ export function Stores({ s, act }: Game) {
   const [qty, setQty] = useState(10), day = dayOf(s);
   return (
     <><h2>Almacén y mercado</h2>
+      <p className="note">Los precios cambian con la estación y con lo que les sobra a las demás escuelas. Si vendes mucho de lo mismo, la ciudad paga menos; se le pasa en unos días.{s.offices[s.region]!.holder !== 0 && ` El Magíster se queda el ${s.offices[s.region]!.tax} % de las ventas.`}</p>
+      {s.fair && day < s.fair.until && <p className="busy">Hay feria: {PRODUCT[s.fair.product]!.toLowerCase()} se paga un 50 % más durante {s.fair.until - day} días.</p>}
       <div className="row steps" role="group" aria-label="Cantidad por operación">{[1, 10, 100].map((n) => <button key={n} aria-pressed={qty === n} onClick={() => setQty(n)}>De {n} en {n}</button>)}</div>
       {(Object.keys(STORE) as (keyof typeof STORE)[]).map((store) => (
         <section key={store}><h3>{STORE[store]}</h3><ul className="goods">{Object.keys(PRODUCTS).filter((p) => PRODUCTS[p]!.store === store).map((p) => {
           const have = Math.floor(total(s, p)), use = Math.floor(usable(s, p)), next = (s.store[p] ?? []).reduce((t, l) => Math.min(t, l.expires ?? Infinity), Infinity);
-          const cost = Math.ceil(buyPrice(p) * qty);
+          const cost = Math.ceil(buyPrice(s, p) * qty);
           return <li key={p} data-off={!have || undefined}><div><b>{PRODUCT[p]}</b><small>{have.toLocaleString('es')}{use < have && ` (${have - use} madurando)`}{have > 0 && next < Infinity && `, caduca en ${next - day} ${next - day === 1 ? 'día' : 'días'}`}</small></div>
             <button disabled={s.gold < cost || room(s, p) < qty} onClick={() => act({ type: 'buy', product: p, qty })}>Comprar<small>{price(cost)}</small></button>
-            <button disabled={use < qty} onClick={() => act({ type: 'sell', product: p, qty })}>Vender<small>{price(Math.floor(sellPrice(p) * qty))}</small></button></li>;
+            <button disabled={use < qty} onClick={() => act({ type: 'sell', product: p, qty })}>Vender<small>{price(Math.floor(sellPrice(s, p, 0, qty) * qty))}</small></button></li>;
         })}</ul></section>))}</>
   );
 }

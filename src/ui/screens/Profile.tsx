@@ -6,7 +6,7 @@ import { dietOf } from '../../engine/daily.ts';
 import { maxHealth } from '../../engine/mages.ts';
 import { studyError } from '../../engine/game.ts';
 import { B, SPECIALTIES } from '../../engine/data.ts';
-import { BUILDING, ERROR, FOOD, ILL, MONTHS, RANK, SKILL, SKILL_USE, SPECIALTY } from '../es.ts';
+import { BUILDING, ERROR, FOOD, ILL, MONTHS, RANK, SKILL, SKILL_USE, SPECIALTY, tripLine } from '../es.ts';
 import { Bar } from '../Bar.tsx';
 import { Sheet } from '../Sheet.tsx';
 import { Figure } from '../sprites/Figure.tsx';
@@ -23,14 +23,17 @@ export function Profile({ s, act, m, onClose }: Pick<Game, 's' | 'act'> & { m: M
       <div className="card"><Figure look={m.look} scale={2} label={m.name} />
         <dl><dt>Rango</dt><dd>{title(m)}</dd><dt>Edad</dt><dd>{ageOf(m, day)} años</dd><dt>Nacimiento</dt><dd>{date(m.birthDay)}</dd><dt>Ingreso</dt><dd>{date(m.joinedDay)}</dd><dt>Hoy come</dt><dd>{FOOD[dietOf(m)]}</dd></dl></div>
       {m.enlightened && <p className="busy">Ha alcanzado la iluminación.</p>}
+      {m.trip && <p className="busy">{tripLine(s, m.trip)}</p>}
       {m.illness && <p className="warn">{ILL[m.illness.level]}, {m.illness.days} días.</p>}
       <div className="pair"><Bar label="Salud" value={m.health} max={maxHealth(m, day)} /><Bar label="Maná" value={m.focus} max={100} /></div>
       <div className="skills">{(Object.keys(SKILL) as Skill[]).map((k) => <div key={k}><Bar label={SKILL[k]} value={m.skills[k]} max={100} plain /><small>{SKILL_USE[k]}</small></div>)}</div>
       {!m.specialty && m.rank !== 'apprentice' && <details><summary>Estudiar una especialidad ({B.advanced.studyGold.toLocaleString('es')} oro, para siempre)</summary><ul className="study">{(Object.keys(SPECIALTIES) as Specialty[]).map((k) => { const d = SPECIALTIES[k], e = studyError(s, m, k); return <li key={k}><div><b>{SPECIALTY[k][g]}</b><small>{Object.entries(d.needs).map(([q, n]) => `${SKILL[q as Skill]} ${n}`).join(', ')}. Trabaja en: {BUILDING[d.building]![0]}</small>{e && <small className="warn">{e === 'missing-building' ? 'Falta construir el edificio.' : ERROR[e]}</small>}</div><button disabled={!!e} onClick={() => act({ type: 'specialize', mageId: m.id, specialty: k })}>Estudiar</button></li>; })}</ul></details>}
       <div className="row">
-        <button disabled={potion('healthPotion') < 1} onClick={() => act({ type: 'usePotion', potion: 'healthPotion', mageId: m.id })}>Dar poción de salud ({potion('healthPotion')})</button>
-        <button disabled={potion('focusElixir') < 1} onClick={() => act({ type: 'usePotion', potion: 'focusElixir', mageId: m.id })}>Dar elixir de maná ({potion('focusElixir')})</button>
+        <button disabled={!!m.trip || potion('healthPotion') < 1} onClick={() => act({ type: 'usePotion', potion: 'healthPotion', mageId: m.id })}>Dar poción de salud ({potion('healthPotion')})</button>
+        <button disabled={!!m.trip || potion('focusElixir') < 1} onClick={() => act({ type: 'usePotion', potion: 'focusElixir', mageId: m.id })}>Dar elixir de maná ({potion('focusElixir')})</button>
+        {potion('vigilWater') > 0 && <button disabled={!!m.trip || m.fasting === day} onClick={() => act({ type: 'usePotion', potion: 'vigilWater', mageId: m.id })}>Dar agua de vigilia ({potion('vigilWater')})</button>}
       </div>
+      <p className="note">{m.robeUntil > day ? `Su túnica aguanta ${m.robeUntil - day} días más.` : 'Lleva la túnica rota: en invierno pierde 1 de salud al día. Hace falta tejer otra.'}</p>
       {m.rank !== 'archmage' && <><label>Copiar su horario de<select value="" onChange={(e) => { const from = s.mages.find((x) => x.id === Number(e.target.value)); if (from) act({ type: 'setSchedule', mageIds: [m.id], schedule: from.schedule }); }}><option value="">Elegir mago</option>{s.mages.filter((x) => x.id !== m.id && x.rank !== 'archmage').map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
         <button className="danger" onClick={() => { if (!leaving) setLeaving(true); else if (act({ type: 'expel', mageId: m.id })) onClose(); }}>{leaving ? 'Confirmar expulsión: baja el maná de todos' : 'Expulsar'}</button></>}
     </Sheet>

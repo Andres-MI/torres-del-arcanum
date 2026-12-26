@@ -1,15 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { H, LOTS, PLACES, W, draw, type View } from '../src/ui/map/draw.ts';
+import { FREE, H, PLACES, SIZE, W, draw, type View } from '../src/ui/map/draw.ts';
 import buildings from '../data/buildings.json' with { type: 'json' };
+import sites from '../data/sites.json' with { type: 'json' };
 
-const view = (level: number, more: Partial<View> = {}): View => ({ slot: 1, season: 'spring', plots: ['cereal'], people: {}, graves: 3, buildings: Object.fromEntries(Object.keys(LOTS).map((id) => [id, { level, works: false }])), ...more });
-const count = (places: Uint8Array, p: string) => places.reduce((t, v) => t + (v === PLACES.indexOf(p as never) + 1 ? 1 : 0), 0);
+const free = sites.flatMap((p, i) => ('for' in p ? [] : [i]));
+/** Reparte los edificios por las parcelas empezando en `shift`. */
+const spread = (shift: number) => { let k = shift; return Object.fromEntries(Object.keys(SIZE).map((id) => { const own = sites.findIndex((p) => 'for' in p && p.for === id); return [id, own >= 0 ? own : free[k++ % free.length]!]; })); };
+const view = (level: number, more: Partial<View> = {}): View => ({ slot: 1, season: 'spring', plots: Array<string>(6).fill('herbs'), people: {}, graves: 3, sites: spread(0), buildings: Object.fromEntries(Object.keys(SIZE).map((id) => [id, { level, works: false }])), ...more });
+const sizes = (places: Uint8Array) => { const n = new Array<number>(256).fill(0); for (const v of places) n[v]!++; return n; };
 
 describe('Plano de la escuela', () => {
-  it('tiene sitio para todos los edificios', () => { for (const id of Object.keys(buildings)) expect(PLACES).toContain(id); });
-  it.each([0, 1, 5])('a nivel %i cada lugar se ve lo bastante para tocarlo', (level) => {
-    const { places } = draw(view(level, { plots: Array<string>(6).fill('herbs') }));
-    for (const p of PLACES) expect(count(places, p), p).toBeGreaterThan(250);
+  it('tiene planta para todos los edificios y parcelas de sobra', () => {
+    for (const id of Object.keys(buildings)) expect(PLACES).toContain(id);
+    expect(free.length).toBeGreaterThanOrEqual(Object.keys(SIZE).length - (sites.length - free.length));
+  });
+  it.each([[1, 0], [1, 7], [3, 13], [5, 0], [5, 7], [5, 17]])('a nivel %i, repartidos desde la parcela %i, todo se ve lo bastante para tocarlo', (level, shift) => {
+    const n = sizes(draw(view(level, { sites: spread(shift) })).places);
+    for (const p of PLACES) expect(n[PLACES.indexOf(p) + 1], p).toBeGreaterThan(250);
+  });
+  it('al empezar, cada parcela libre se puede tocar', () => {
+    const home = Object.fromEntries(Object.entries(spread(0)).filter(([, i]) => !free.includes(i))), n = sizes(draw(view(1, { sites: home })).places);
+    for (const i of free) expect(n[FREE + i], `parcela ${i}`).toBeGreaterThan(250);
+  });
+  it('un edificio se dibuja en la parcela elegida', () => {
+    const centre = (at: number) => { const { places } = draw(view(1, { sites: { cellar: at } })), id = PLACES.indexOf('cellar') + 1; let x = 0, y = 0, n = 0; places.forEach((v, i) => { if (v === id) { x += i % W; y += Math.floor(i / W); n++; } }); return [x / n, y / n]; };
+    const a = centre(free[0]!), b = centre(free[10]!), p = sites[free[0]!]!, q = sites[free[10]!]!;
+    expect(b[0]! - a[0]!).toBeCloseTo(q.x - q.y - p.x + p.y, -1); expect(b[1]! - a[1]!).toBeCloseTo((q.x + q.y - p.x - p.y) / 2, -1);
   });
   it('es determinista y no deja huecos', () => {
     const a = draw(view(2)), b = draw(view(2));

@@ -2,5 +2,9 @@
   "emberHen":  { "price": 30,  "feed": { "seeds": 1 }, "adult": 60,  "yields": [{ "product": "eggs", "every": 2, "femaleOnly": true }], "breed": { "every": 90, "min": 4, "max": 4 }, "slaughter": { "meat": 2 } },
   "mistGoose": { "price": 50,  "feed": { "seeds": 1 }, "adult": 90,  "yields": [{ "product": "quill", "every": 3 }], "breed": { "every": 120, "min": 3, "max": 3 }, "slaughter": { "meat": 4, "quill": 3 } },
   "mossGoat":  { "price": 150, "feed": { "hay": 2 },   "adult": 180, "yields": [{ "product": "milk", "every": 1, "femaleOnly": true }, { "product": "wool", "every": 90 }], "breed": { "every": 150, "min": 1, "max": 2 }, "slaughter": { "meat": 15, "hide": 1 } },
-  "stoneOx":   { "price": 400, "feed": { "hay": 4 },   "adult": 360, "yields": [], "breed": { "every": 280, "min": 1, "max": 1 }, "slaughter": { "meat": 60, "hide": 2 } }
+  "stoneOx":   { "price": 400, "feed": { "hay": 4 },   "adult": 360, "yields": [], "breed": { "every": 280, "min": 1, "max": 1 }, "slaughter": { "meat": 60, "hide": 2 } },
+  "lunarMoth":   { "price": 20,   "feed": { "hay": 1 },     "adult": 30,  "yields": [{ "product": "silk", "every": 10 }], "breed": { "every": 60, "min": 6, "max": 10 }, "slaughter": {} },
+  "singingToad": { "price": 40,   "feed": {},               "adult": 60,  "yields": [{ "product": "mucus", "every": 3 }], "breed": { "every": 90, "min": 4, "max": 6 }, "slaughter": {} },
+  "firefly":     { "price": 60,   "feed": { "honey": 0.2 }, "adult": 30,  "yields": [], "slaughter": {}, "ritual": { "honey": 3 } },
+  "griffin":     { "price": 3000, "feed": { "meat": 5 },    "adult": 720, "yields": [{ "product": "fineQuill", "every": 10 }], "breed": { "every": 600, "min": 1, "max": 1 }, "slaughter": {}, "stable": true, "circle": 3, "ritual": { "moonflower": 2, "mandrake": 1 } }
 }

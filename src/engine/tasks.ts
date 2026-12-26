@@ -1,7 +1,7 @@
 /** Ejecución de las tareas de una franja (§6-§10). */
 import type { GameState, Mage, Task } from '../shared/types.ts';
-import { B, CREATURES, CROPS, GATHERING, RECIPES, SEASONS, SPELLS, TASKS } from './data.ts';
-import { SLOTS, add, chance, dayOf, hasBook, levelOf, log, moonOf, penRoom, random, seasonOf, spell, take, usable, whole } from './core.ts';
+import { B, CREATURES, CROPS, GATHERING, RECIPES, REGIONS, SEASONS, SPELLS, TASKS } from './data.ts';
+import { SLOTS, add, chance, clamp, dayOf, freeRoom, hasBook, levelOf, log, moonOf, random, seasonOf, spell, take, usable, whole } from './core.ts';
 import { canWork, effort, focusFactor, healthFactor, maxHealth, skillFactor, train } from './mages.ts';
 
 const buildingBonus = (s: GameState, id: string | undefined): number => 1 + B.building.bonus * (Math.max(1, id ? levelOf(s, id) : 1) - 1);
@@ -30,13 +30,18 @@ export const canCopy = (m: Mage, level: number): boolean => {
 
 export function runSlot(s: GameState): void {
   const slot = s.tick % SLOTS, day = dayOf(s), busy: Record<string, number> = {};
+  let desks = 0;
   const jobs = s.mages.map((m) => [m, m.schedule[slot]] as const).filter(([m, t]) => t && canWork(m, day) && !taskError(s, m, t)) as [Mage, Task][];
   const gatherers = jobs.filter(([, t]) => t.kind === 'gather').length;
+  // Los que enseñan van antes: sin maestro se aprende mucho menos.
+  jobs.sort((a, b) => Number(b[1].kind === 'teach') - Number(a[1].kind === 'teach'));
+  const teachers = jobs.filter(([, t]) => t.kind === 'teach').slice(0, levelOf(s, 'classroom')).map(([m]) => m);
   for (const [m, t] of jobs) {
     const def = TASKS[t.kind], cap = def.slots ?? (def.perLevel ? def.perLevel * levelOf(s, def.building!) : Infinity);
-    const key = def.building && def.perLevel ? def.building : t.kind;
+    const key = def.building && def.perLevel && def.building !== 'classroom' ? def.building : t.kind;
     if ((busy[key] ?? 0) >= cap) continue;
-    if (!perform(s, m, t, gatherers)) continue;
+    if (t.kind === 'learn') learn(m, teachers);
+    else if (!perform(s, m, t, gatherers, t.kind === 'copy' ? desks++ : 0)) continue;
     busy[key] = (busy[key] ?? 0) + 1;
     train(m, t.kind, def.skill);
     m.done.push(t.kind);
@@ -44,16 +49,16 @@ export function runSlot(s: GameState): void {
 }
 
 /** Devuelve false si no pudo trabajar (sin material, sin parcela…). */
-function perform(s: GameState, m: Mage, t: Task, gatherers: number): boolean {
+function perform(s: GameState, m: Mage, t: Task, gatherers: number, desk: number): boolean {
   switch (t.kind) {
-    case 'lead': case 'meditate': return true;
+    case 'lead': case 'meditate': case 'teach': return true;
     case 'stargaze': return s.tick % SLOTS >= 2; // los astros se ven de noche
     case 'summon': return summon(s, m, t.arg!);
     case 'necromancy': return necromancy(s, m);
     case 'gather': return gather(s, m, gatherers);
     case 'garden': return garden(s, m, t.arg);
     case 'tend': return tend(s, m);
-    case 'copy': return copy(s, m, t.arg!);
+    case 'copy': return copy(s, m, t.arg!, desk);
     case 'restore': return restore(s, m);
     case 'heal': return heal(s, m);
     case 'chop': return produce(s, m, t, 'wood');
@@ -66,11 +71,12 @@ function produce(s: GameState, m: Mage, t: Task, product: string): boolean {
   const def = TASKS[t.kind], r = RECIPES[product]!;
   if (r.erudition && m.skills.erudition < r.erudition) return false;
   let amount = r.out * effort(m, def.skill!) * buildingBonus(s, def.building);
-  if (r.in) {
+  const needs = r.alt && Object.entries(r.alt).every(([p, q]) => usable(s, p) >= q) ? r.alt : r.in;
+  if (needs) {
     // Con pocos ingredientes se hace solo la parte que dan de sí.
-    for (const [p, q] of Object.entries(r.in)) amount = Math.min(amount, (usable(s, p) / q) * r.out);
+    for (const [p, q] of Object.entries(needs)) amount = Math.min(amount, (usable(s, p) / q) * r.out);
     if (amount <= 1e-6) return false;
-    for (const [p, q] of Object.entries(r.in)) take(s, p, (amount / r.out) * q);
+    for (const [p, q] of Object.entries(needs)) take(s, p, (amount / r.out) * q);
   }
   const stars = t.kind === 'distill' ? Math.max(1, Math.min(5, Math.round((m.skills.erudition + m.skills.talent) / 40))) : 0;
   const n = whole(s, product, amount);
@@ -81,10 +87,12 @@ function produce(s: GameState, m: Mage, t: Task, product: string): boolean {
 /** Invocar: el esfuerzo se acumula hasta que aparece la criatura; el cristal se paga entonces (§9.3). */
 function summon(s: GameState, m: Mage, kind: string): boolean {
   const a = B.advanced, def = CREATURES[kind]!, crystal = Math.ceil(def.price / a.summonCrystal), day = dayOf(s);
-  if (s.creatures.length >= penRoom(s) || usable(s, 'crystal') < crystal) return false;
+  const cost = Object.entries({ crystal, ...def.ritual });
+  if (freeRoom(s, kind) < 1 || levelOf(s, 'summoningCircle') < (def.circle ?? 1) || cost.some(([p, q]) => usable(s, p) < q)) return false;
   if (chance(s, a.odd)) { m.health -= a.oddHealth; log(s, 2, 'summon.odd', { name: m.name }); return true; }
-  const n = Math.min(whole(s, `summon.${kind}`, (a.summonValue / def.price) * effort(m, 'talent') * buildingBonus(s, 'summoningCircle')), penRoom(s) - s.creatures.length);
-  for (let i = 0; i < n && take(s, 'crystal', crystal); i++) {
+  const n = Math.min(whole(s, `summon.${kind}`, (a.summonValue / def.price) * effort(m, 'talent') * buildingBonus(s, 'summoningCircle')), freeRoom(s, kind));
+  for (let i = 0; i < n && cost.every(([p, q]) => usable(s, p) >= q); i++) {
+    for (const [p, q] of cost) take(s, p, q);
     s.creatures.push({ id: s.nextId++, kind, sex: chance(s, 0.5) ? 'f' : 'm', born: day - def.adult, hungry: 0, lastBirth: day, fedToday: true });
     log(s, 2, 'summon.done', { name: m.name, kind });
   }
@@ -174,15 +182,32 @@ function tend(s: GameState, m: Mage): boolean {
   return true;
 }
 
-function copy(s: GameState, m: Mage, arg: string): boolean {
+/** Aprender: todas las habilidades, hasta 5 menos que el mejor maestro presente, o 40 sin maestro (§5.2). */
+function learn(m: Mage, teachers: Mage[]): void {
+  const c = B.school;
+  for (const q in m.skills) {
+    const k = q as keyof Mage['skills'], v = m.skills[k], top = Math.max(c.learnAlone, ...teachers.map((t) => t.skills[k] - c.learnGap));
+    if (v < top) m.skills[k] = Math.min(top, v + c.learn * (1 - v / 100));
+  }
+}
+/** Velocidad al copiar de otra escritura (§8.1). */
+export const scriptFactor = (s: GameState, m: Mage, source: string): number =>
+  m.script === source ? 1 : 0.3 + (0.7 * clamp(m.skills.scripts + 10 * spell(s, 'tongues'), 0, 100)) / 100;
+/** Los niveles altos no se copian de memoria: el original está en otra escuela. */
+export const mustTravel = (s: GameState, id: string, level: number): boolean =>
+  level >= B.travel.foreignFrom && !s.books.some((b) => b.spell === id && b.level === level);
+
+function copy(s: GameState, m: Mage, arg: string, desk: number): boolean {
   const c = B.copy, [id, n] = arg.split(':') as [string, string], level = Number(n);
-  if (!canCopy(m, level) || (level > 1 && !hasBook(s, id, level - 1))) return false;
+  if (!canCopy(m, level) || (level > 1 && !hasBook(s, id, level - 1)) || mustTravel(s, id, level)) return false;
   let book = s.books.find((b) => b.spell === id && b.level === level);
   if (book && book.pages >= book.total) return false;
   if (!book && s.books.length >= B.capacity.library * levelOf(s, 'library')) return false;
-  const script = m.script === 'latin' ? 1 : 0.3 + (0.7 * Math.min(100, m.skills.scripts + 10 * spell(s, 'tongues'))) / 100;
+  const script = scriptFactor(s, m, REGIONS[s.region]!.script);
+  // En la Vigilia, cada luciérnaga mayor alumbra un escritorio.
+  const light = s.tick % SLOTS === 3 && desk < s.creatures.filter((k) => k.kind === 'firefly' && dayOf(s) - k.born >= CREATURES.firefly!.adult).length ? 1 + B.school.firefly : 1;
   const total = c.pages[level - 1]!, left = total - (book?.pages ?? 0);
-  let pages = Math.min(left, c.pagesPerSlot * effort(m, 'talent') * buildingBonus(s, 'library') * script);
+  let pages = Math.min(left, c.pagesPerSlot * effort(m, 'talent') * buildingBonus(s, 'library') * script * light);
   for (const p of ['parchment', 'ink', 'quill'] as const) pages = Math.min(pages, (usable(s, p) / c[p]) * c.perPages);
   if (pages <= 1e-6) return false;
   for (const p of ['parchment', 'ink', 'quill'] as const) take(s, p, (pages / c.perPages) * c[p]);
@@ -208,7 +233,7 @@ export const healerSkill = (s: GameState, m: Mage): number =>
 
 function heal(s: GameState, m: Mage): boolean {
   const h = B.health, day = dayOf(s);
-  const patient = s.mages.filter((p) => p !== m && p.illness).sort((a, b) => a.health / maxHealth(a, day) - b.health / maxHealth(b, day))[0];
+  const patient = s.mages.filter((p) => p !== m && p.illness && !p.trip).sort((a, b) => a.health / maxHealth(a, day) - b.health / maxHealth(b, day))[0];
   if (!patient) return false;
   const e = healerSkill(s, m);
   if (e > h.healerMin) {

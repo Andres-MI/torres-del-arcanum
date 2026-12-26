@@ -1,12 +1,16 @@
 /** Hoja de prueba del plano: escuela nueva, a medias y completa. Uso: npm run preview:map [salida.png] */
 import { writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import { H, LOTS, W, draw, type View } from '../../src/ui/map/draw.ts';
+import { H, SIZE, W, draw, type View } from '../../src/ui/map/draw.ts';
+import { SITES } from '../../src/engine/data.ts';
 import looks from '../../data/appearance.json' with { type: 'json' };
 
 const who = Object.values(looks.cloth).map((c) => ({ cloth: c.slice(1, 4), skin: 'd9a27a' }));
 const first = ['tower', 'meditationHall', 'stoneGarden', 'dormitory', 'kitchen', 'refectory'];
-const make = (slot: number, season: View['season'], level: (id: string) => number, works: string[], plots: string[], people: View['people']): View => ({ slot, season, plots, people, graves: 4, buildings: Object.fromEntries(Object.keys(LOTS).map((id) => [id, { level: level(id), works: works.includes(id) }])) });
+/** Edificios iniciales en su sitio y el resto repartido por las parcelas libres. */
+const free = SITES.flatMap((p, i) => (p.for ? [] : [i]));
+const sitesFor = (ids: string[]) => { let k = 0; return Object.fromEntries(ids.map((id) => { const own = SITES.findIndex((p) => p.for === id); return [id, own >= 0 ? own : free[(k++ * 5) % free.length]!]; })); };
+const make = (slot: number, season: View['season'], level: (id: string) => number, works: string[], plots: string[], people: View['people']): View => { const ids = Object.keys(SIZE).filter((id) => level(id) || works.includes(id)); return { slot, season, plots, people, graves: 4, sites: sitesFor(ids), buildings: Object.fromEntries(ids.map((id) => [id, { level: level(id), works: works.includes(id) }])) }; };
 const views = [
   make(1, 'spring', (id) => (first.includes(id) ? 1 : 0), ['library'], [''], { yard: who.slice(0, 3), tower: who.slice(4, 5) }),
   make(1, 'summer', () => 1, [], ['herbs', 'cereal'], { library: who.slice(0, 2), garden: who.slice(2, 4), forest: who.slice(4, 5), mine: who.slice(5, 6), river: who.slice(6, 7) }),

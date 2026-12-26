@@ -1,6 +1,6 @@
 /** Azar con semilla, calendario, crónica, almacenes y consultas compartidas por todos los sistemas. */
 import type { ChronicleEntry, GameState, Mage, Moon, Season } from '../shared/types.ts';
-import { B, PRODUCTS, SPELLS } from './data.ts';
+import { B, CREATURES, PRODUCTS, SITES, SPELLS } from './data.ts';
 
 // --- Azar (mulberry32; el estado vive en la partida) ---
 export function random(s: { rng: number }): number {
@@ -50,6 +50,17 @@ export const pocket = (s: GameState, target: string): number =>
   1 + B.capacity.pocket * Object.entries(SPELLS).reduce((t, [id, d]) => t + (d.expands === target ? spell(s, id) : 0), 0);
 export const beds = (s: GameState): number => Math.floor(levelOf(s, 'dormitory') * B.capacity.dormitory * pocket(s, 'dormitory'));
 export const penRoom = (s: GameState): number => Math.floor(levelOf(s, 'pens') * B.capacity.pens * pocket(s, 'pens'));
+/** Sitio total y libre para una criatura: los grifos van a la caballeriza y el resto, al criadero. */
+export const housing = (s: GameState, kind: string): number => (CREATURES[kind]!.stable ? levelOf(s, 'stable') * B.capacity.stable : penRoom(s));
+export const freeRoom = (s: GameState, kind: string): number =>
+  housing(s, kind) - s.creatures.reduce((t, c) => t + (!!CREATURES[c.kind]!.stable === !!CREATURES[kind]!.stable ? 1 : 0), 0);
+/** Presencia del Archimago con la Sala del consejo y la Carta de la Presencia. */
+export const authority = (s: GameState): number => (archmage(s)?.skills.presence ?? 0) + 5 * spell(s, 'presence') + B.world.council * levelOf(s, 'council');
+/** Parcelas sin edificio ni reserva. */
+export const freeSites = (s: GameState): number[] => { const used = Object.values(s.sites); return SITES.flatMap((p, i) => (p.for || used.includes(i) ? [] : [i])); };
+/** Cuaresma: los 40 días antes de Pascua, que se fija el 6 de abril. */
+export const EASTER = 95;
+export const isLent = (day: number): boolean => { const d = ((day % YEAR) + YEAR) % YEAR; return d >= EASTER - 40 && d < EASTER; };
 export const averageFocus = (s: GameState): number => (s.mages.length ? s.mages.reduce((t, m) => t + m.focus, 0) / s.mages.length : 0);
 export const archmage = (s: GameState): Mage | undefined => s.mages.find((m) => m.rank === 'archmage');
 

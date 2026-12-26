@@ -3,7 +3,7 @@ export type Appearance = { figure: string; cloth: string; hair: string; skin: st
 export type Sex = 'm' | 'f';
 export type Skill = 'vigor' | 'dexterity' | 'talent' | 'erudition' | 'presence' | 'scripts';
 export type Rank = 'apprentice' | 'mage' | 'archmage';
-export type TaskKind = 'lead' | 'meditate' | 'chop' | 'fish' | 'gather' | 'mine' | 'garden' | 'tend' | 'grind' | 'cook' | 'distill' | 'craft' | 'copy' | 'restore' | 'heal' | 'stargaze' | 'summon' | 'forge' | 'necromancy';
+export type TaskKind = 'lead' | 'meditate' | 'chop' | 'fish' | 'gather' | 'mine' | 'garden' | 'tend' | 'grind' | 'cook' | 'distill' | 'craft' | 'copy' | 'restore' | 'heal' | 'stargaze' | 'summon' | 'forge' | 'necromancy' | 'weave' | 'teach' | 'learn';
 /** Oficio avanzado: se estudia una vez, es para siempre y da acceso a un edificio. */
 export type Specialty = 'necromancer' | 'astrologer' | 'summoner' | 'runesmith';
 export type Task = { kind: TaskKind; arg?: string };
@@ -13,6 +13,19 @@ export type Illness = { level: 'mild' | 'severe' | 'critical'; days: number };
 export type Orientation = 'scribes' | 'herbalists' | 'breeders';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export type Moon = 'new' | 'waxing' | 'full' | 'waning';
+
+/** Viaje a otra escuela: ida, estancia y vuelta. */
+export type Trip = { rival: number; purpose: 'visit' | 'copy'; book?: string; griffin: boolean; phase: 'out' | 'stay' | 'back'; daysLeft: number; days: number; rations: number; paper: number; pages: number };
+export type RivalKind = 'scribe' | 'herbalist' | 'breeder' | 'political';
+/** Escuela rival simulada por encima: sin magos ni edificios, solo sus grandes números (§16). */
+export type Rival = { id: number; place: string; region: string; kind: RivalKind; ambition: number; attitude: number; momentum: number; score: number;
+  /** Cuántos grimorios tiene y en qué orden le gustan. */
+  known: number; shelf: string[];
+  /** Existencias: positivo, le sobra; negativo, lo busca. */
+  stock: Record<string, number>; permitUntil: number; promised: boolean; dealt: number };
+/** Cargo de Magíster. `holder` 0 es el jugador; null, vacante. */
+export type Office = { holder: number | null; popularity: number; tax: number; treasury: number; election: number | null };
+export type Letter = { rival: number; kind: 'permit' | 'vote' | 'gift'; due: number };
 
 export type Mage = {
   id: number; name: string; sex: Sex; script: string; rank: Rank;
@@ -29,6 +42,11 @@ export type Mage = {
   settled: boolean;
   isolatedUntil: number;
   specialty?: Specialty;
+  trip?: Trip;
+  /** Día en que se le rompe la túnica. */
+  robeUntil: number;
+  /** Día en que no necesita comer (agua de vigilia). */
+  fasting?: number;
 };
 export type Lot = { qty: number; made: number; ready: number; expires: number | null; stars: number };
 export type Building = { level: number; condition: number; work: { to: number; daysLeft: number } | null };
@@ -50,21 +68,35 @@ export type GameState = {
   forest: number; villagers: number; tithePenaltyUntil: number; guards: number;
   event: ActiveEvent | null; lastEventDay: number; lastVillageDay: number; lastRecruitDay: number; recruitBlockedUntil: number;
   successionBy: number | null;
+  /** Parcela que ocupa cada edificio (índice en sites.json). */
+  sites: Record<string, number>;
+  rivals: Rival[]; offices: Record<string, Office>; letters: Letter[];
+  fair: { product: string; until: number } | null;
+  /** Valor vendido hace poco de cada producto: la ciudad se satura. */
+  glut: Record<string, number>;
+  /** El Archimago se presenta a Magíster / voto del jugador. */
+  candidate: boolean; ballot: number | null; lastApprenticeDay: number;
   score: number; schoolLevel: number;
   chronicle: ChronicleEntry[];
 };
 
 export type Command =
   | { type: 'setSchedule'; mageIds: number[]; schedule: Schedule }
-  | { type: 'build'; building: string }
+  | { type: 'build'; building: string; site?: number }
   | { type: 'plant'; plot: number; crop: string | null }
   | { type: 'buy' | 'sell'; product: string; qty: number }
   | { type: 'buyCreature'; kind: string; sex: Sex }
   | { type: 'sellCreature' | 'slaughter'; id: number }
   | { type: 'separate'; kind: string; separated: boolean }
-  | { type: 'usePotion'; potion: string; mageId?: number; plot?: number }
+  | { type: 'usePotion'; potion: string; mageId?: number; plot?: number; creatureId?: number }
   | { type: 'resolveEvent'; option: number }
   | { type: 'chooseArchmage' | 'expel'; mageId: number }
   | { type: 'specialize'; mageId: number; specialty: Specialty }
-  | { type: 'dismissGuards' };
+  | { type: 'dismissGuards' | 'resign' }
+  | { type: 'travel'; mageId: number; rival: number; purpose: 'visit' | 'copy'; book?: string; griffin?: boolean }
+  | { type: 'sendLetter'; rival: number; kind: Letter['kind'] }
+  | { type: 'trade'; rival: number; product: string; side: 'buy' | 'sell'; qty: number }
+  | { type: 'stand'; candidate: boolean }
+  | { type: 'vote' | 'grant'; rival: number }
+  | { type: 'setTax'; tax: number };
 export type CommandResult = { ok: true } | { ok: false; error: string };

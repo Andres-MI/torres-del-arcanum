@@ -35,5 +35,11 @@
   "healthPotion": { "price": 22, "store": "cellar", "shelf": 360, "matures": 10, "crafted": true },
   "focusElixir":  { "price": 60, "store": "cellar", "shelf": 360, "matures": 20, "crafted": true },
   "growthTonic":  { "price": 30, "store": "cellar", "shelf": 360, "matures": 10, "crafted": true },
-  "rune":         { "price": 70, "store": "materials", "crafted": true }
+  "rune":         { "price": 70, "store": "materials", "crafted": true },
+  "silk":         { "price": 14, "store": "materials" },
+  "mucus":        { "price": 9,  "store": "materials", "shelf": 90 },
+  "fineQuill":    { "price": 40, "store": "materials" },
+  "robe":         { "price": 30, "store": "materials", "crafted": true },
+  "beastSalve":   { "price": 26, "store": "cellar", "shelf": 360, "matures": 5,  "crafted": true },
+  "vigilWater":   { "price": 45, "store": "cellar", "shelf": 360, "matures": 30, "crafted": true }
 }

@@ -18,6 +18,7 @@ export function computeScore(s: GameState): number {
   for (const id in s.buildings) t += goldSpent(id, s.buildings[id]!.level) * c.buildingGold;
   for (const k of s.creatures) if (day - k.born >= CREATURES[k.kind]!.adult) t += CREATURES[k.kind]!.price * c.creature;
   for (const p in s.store) if (PRODUCTS[p]!.crafted) t += total(s, p) * PRODUCTS[p]!.price * c.crafted;
+  for (const id in s.offices) if (s.offices[id]!.holder === 0) t += c.magister;
   return Math.round(t);
 }
 export function updateScore(s: GameState): void {
