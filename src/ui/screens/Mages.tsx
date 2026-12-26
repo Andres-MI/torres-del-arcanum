@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Game } from '../App.tsx';
 import type { GameState, Mage, Schedule, Skill, Task, TaskKind } from '../../shared/types.ts';
-import { ageOf, dayOf, hasBook, seasonOf } from '../../engine/core.ts';
+import { ageOf, dayOf, frost, hasBook, seasonOf } from '../../engine/core.ts';
 import { knack } from '../../engine/persona.ts';
 import { maxHealth } from '../../engine/mages.ts';
 import { canCopy, mustTravel, taskError } from '../../engine/tasks.ts';
@@ -49,7 +49,7 @@ export function Mages({ s, act }: Game) {
           <Bar label="Salud" value={x.health} max={maxHealth(x, day)} /><Bar label="Maná" value={x.focus} max={100} />
           <span className="six">{(Object.keys(SKILL) as Skill[]).map((k) => <Bar key={k} label={SKILL[k]} value={x.skills[k]} max={100} plain />)}</span>
         </button>))}</div>}
-      {view === 'tasks' && <><p className="note">Toca una franja para cambiar la tarea, o a un mago para ver su ficha. Con menos de dos meditaciones al día, el maná baja.</p>
+      {view === 'tasks' && <><p className="note">Toca una de las cuatro partes del día para cambiar la tarea, o el nombre de un mago para ver su ficha. Procura que todos mediten al menos dos veces al día, porque con menos el maná baja.{frost(s, 'vigil') > 0 && ' Ahora, en invierno, las noches son tan largas que quien medita en la Vigilia recupera 1 de maná más.'}</p>
       <div className="mages">{s.mages.map((x) => (
         <article key={x.id} className="mage">
           <button className="portrait" onClick={() => setOpen(x.id)}><Figure look={x.look} label="" /><span><b>{x.name}</b><small>{title(x)}{!x.settled && ', sin oficio aún'}{s.steward?.mageId === x.id ? `. ${STEWARD[x.sex === 'f' ? 1 : 0]}` : s.steward?.hands.includes(x.id) && '. Con el mayordomo'}{x.trip && '. De viaje'}{x.illness && `. ${ILL[x.illness.level]}`}</small></span></button>
@@ -58,8 +58,8 @@ export function Mages({ s, act }: Game) {
         </article>))}</div></>}
       {m && slot && <Sheet title={`${m.name.split(' ')[0]}, ${SLOTS[slot.i]}`} onClose={() => setSlot(null)}>
         <div className="options"><button onClick={() => change(null)}>Nada</button>{options(s, m).map((t) => { const sk = TASKS[t.kind].skill; return <button key={taskName(t)} onClick={() => change(t)}>{taskName(t)}{sk && <small>{SKILL[sk]} {Math.round(m.skills[sk])}{edge(s, m, t, slot.i)}</small>}</button>; })}</div>
-        {s.steward?.hands.includes(m.id) && <p>Si eliges una tarea, dejará de estar a cargo del mayordomo.</p>}
-        <p className="note">Solo salen las tareas que puede hacer con los edificios de ahora. El porcentaje es lo que ponen o quitan sus rasgos, los del resto de magos de esa tarea y la franja. Si falta material o sitio, la franja se pierde.</p>
+        {s.steward?.hands.includes(m.id) && <p>Ahora le reparte las tareas el mayordomo. Si eliges una tú, dejará de estar a su cargo.</p>}
+        <p className="note">Aquí aparecen solo las tareas que puede hacer con los edificios que tenemos. El número es su habilidad, y el porcentaje, lo que ganará o perderá por su carácter, por la compañía y por la hora. Si llegado el momento falta material o sitio, perderá ese rato.</p>
       </Sheet>}
       {who && <Profile s={s} act={act} m={who} onClose={() => setOpen(null)} />}
     </>

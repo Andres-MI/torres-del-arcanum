@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Game } from '../App.tsx';
 import { buyPrice, sellPrice } from '../../engine/game.ts';
-import { dayOf, room, total, usable } from '../../engine/core.ts';
+import { dayOf, frost, room, total, usable } from '../../engine/core.ts';
 import { PRODUCTS } from '../../engine/data.ts';
 import { PRODUCT, STORE } from '../es.ts';
 
@@ -10,8 +10,8 @@ export function Stores({ s, act }: Game) {
   const [qty, setQty] = useState(10), day = dayOf(s);
   return (
     <><h2>Almacén y mercado</h2>
-      <p className="note">Los precios cambian con la estación y con lo que les sobra a las demás escuelas. Si vendes mucho de lo mismo, la ciudad paga menos; se le pasa en unos días.{s.offices[s.region]!.holder !== 0 && ` El Magíster se queda el ${s.offices[s.region]!.tax} % de las ventas.`}</p>
-      {s.fair && day < s.fair.until && <p className="busy">Hay feria: {PRODUCT[s.fair.product]!.toLowerCase()} se paga un 50 % más durante {s.fair.until - day} días.</p>}
+      <p className="note">Los precios cambian con la estación y con lo que les sobra a las demás escuelas. Si vendes mucho de lo mismo, la ciudad se cansa y paga menos, aunque se le pasa en unos días.{frost(s, 'keep') > 0 && ` Con el frío del invierno la comida fresca aguanta ${frost(s, 'keep') === 2 ? 'el doble' : 'algo más'} y tarda más en caducar.`}{s.offices[s.region]!.holder !== 0 && ` El Magíster se queda el ${s.offices[s.region]!.tax} % de las ventas.`}</p>
+      {s.fair && day < s.fair.until && <p className="busy">Hay feria en la ciudad, y durante {s.fair.until - day} días pagan un 50 % más por este producto: {PRODUCT[s.fair.product]!.toLowerCase()}.</p>}
       <div className="row steps" role="group" aria-label="Cantidad por operación">{[1, 10, 100].map((n) => <button key={n} aria-pressed={qty === n} onClick={() => setQty(n)}>De {n} en {n}</button>)}</div>
       {(Object.keys(STORE) as (keyof typeof STORE)[]).map((store) => (
         <section key={store}><h3>{STORE[store]}</h3><ul className="goods">{Object.keys(PRODUCTS).filter((p) => PRODUCTS[p]!.store === store).map((p) => {

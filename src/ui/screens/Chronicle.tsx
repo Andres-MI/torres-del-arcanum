@@ -23,7 +23,7 @@ export function Chronicle({ s, since, onClose }: { s: GameState; since: number; 
   const main = list.filter((e) => e.weight > 1), minor = list.filter((e) => e.weight === 1);
   return (
     <Sheet long title={fresh.length ? 'Mientras no estabas' : 'Crónica'} onClose={onClose}>
-      {main.length ? <Lines list={main} /> : <p>No ha pasado nada que merezca apuntarse.</p>}
+      {main.length ? <Lines list={main} /> : <p>Han sido días tranquilos y no ha pasado nada que merezca apuntarse.</p>}
       {minor.length > 0 && <details><summary>Asuntos menores ({minor.length})</summary><Lines list={minor} /></details>}
       <button className="primary" onClick={onClose}>Ir a la escuela</button>
     </Sheet>

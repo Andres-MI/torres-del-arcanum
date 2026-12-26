@@ -35,7 +35,7 @@ export function play(s: GameState): void {
     if (m.specialty === 'necromancer' && s.graves.length > 3) return { kind: 'necromancy' };
     if (sick && levelOf(s, 'infirmary') && m.rank === 'mage' && !m.illness && i === 1) return { kind: 'heal' };
     const mine = next.find((k) => { const [id, n] = k.split(':') as [string, string]; return canCopy(m, +n) && !mustTravel(s, id, +n); });
-    if (m.rank === 'mage' && levelOf(s, 'library') && mine && (s.gold > 1200 || i === 1)) return { kind: 'copy', arg: mine };
+    if (m.rank === 'mage' && levelOf(s, 'library') && mine && (s.gold > 1200 || (i === 1 && s.gold > 700))) return { kind: 'copy', arg: mine };
     if (i % 3 === 0 && seasonOf(day) !== 'winter') return { kind: 'garden' };
     if (levelOf(s, 'laboratory') && room(s, 'healthPotion') > 15 && m.rank === 'mage' && m.skills.erudition >= 25 && usable(s, 'herbs') >= 2) return { kind: 'distill', arg: 'healthPotion' };
     if (s.forest > 60 && seasonOf(day) !== 'winter' && i % 2) return { kind: 'gather' };

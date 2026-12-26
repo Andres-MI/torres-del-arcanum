@@ -52,7 +52,7 @@ export function App() {
   const ref = useRef(save), plan = useRef<ReturnType<typeof setTimeout>>(undefined);
   const put = useCallback((v: Save) => {
     ref.current = v; setSave(v);
-    store(v).catch(() => setToast('No se pudo guardar la partida en este dispositivo.'));
+    store(v).catch(() => setToast('No se ha podido guardar la partida en este dispositivo. Haz una copia en Ajustes por si acaso.'));
     // Los avisos se rehacen al dejar de tocar cosas: cada orden cambia lo que va a pasar.
     clearTimeout(plan.current); plan.current = setTimeout(() => void planAlerts(v).catch(() => {}), 2000);
   }, []);
@@ -66,7 +66,7 @@ export function App() {
       attend(next.state);
       put(next);
       setReading(next.state.chronicle.some((e) => e.tick >= next.seenTick));
-    }).catch(() => { ref.current = null; setSave(null); setToast('No se pudo leer la partida guardada.'); });
+    }).catch(() => { ref.current = null; setSave(null); setToast('No se ha podido leer la partida guardada.'); });
   }, [put]);
   useEffect(() => {
     const tick = () => {
@@ -96,7 +96,7 @@ export function App() {
   const s = save.state, d = dateOf(s.tick), day = dayOf(s);
   const act = (c: Command) => {
     const state = structuredClone(ref.current!.state), r = apply(state, c);
-    if (!r.ok) { setToast(ERROR[r.error] ?? 'No se puede hacer eso ahora.'); return false; }
+    if (!r.ok) { setToast(ERROR[r.error] ?? 'Eso no se puede hacer ahora mismo.'); return false; }
     put({ ...ref.current!, state });
     return true;
   };

@@ -1,4 +1,5 @@
 {
+  "cold": {"vigil": [0, 0, 1], "keep": [0, 5, 2]},
   "skillGain": 0.12, "streakStep": 0.1, "streakMax": 1.5, "sickSkillLoss": 0.05,
   "focus": { "rMax": 4, "building": 0.25, "prime": 0.25, "enlightened": 0.25, "lead": 0.25, "gainHigh": 5, "gainMid": 2, "drift": 2, "lossLow": 3, "lossNone": 6, "cap": 95, "enlightenChance": 0.28, "leaveBelow": 20, "leaveChance": 0.02, "noRefectory": 1 },
   "health": { "starve": 10, "wrongDiet": 2, "wrongDietFocus": 1, "crowded": 3, "coldWinter": 1, "fullMausoleum": 1, "recover": 2,

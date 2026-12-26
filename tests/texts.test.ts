@@ -17,7 +17,7 @@ describe('Textos', () => {
     expect(Object.keys(UPGRADE).sort()).toEqual(Object.keys(UPGRADES).sort()); expect(Object.keys(ORNAMENT).sort()).toEqual(Object.keys(ORNAMENTS).sort()); expect(Object.keys(ROOF).sort()).toEqual(Object.keys(ROOFS.colors).sort());
     const arg: Record<string, string> = { make: 'wood', build: 'library', wonder: 'council', raise: 'library', copy: 'healing:1', herd: 'emberHen', skill: 'talent', rare: '3' };
     for (const id of Object.keys(GOALS)) for (const target of [1, 5]) { const t = goalText({ id, target, ...(arg[id] ? { arg: arg[id] } : {}) }); expect(t, id).not.toMatch(/undefined|Cumplir la meta/); expect(say('goal.done', { goal: id, target, prestige: 3, prize: 'rune', qty: 2, ...(arg[id] ? { arg: arg[id] } : {}) }), id).not.toMatch(/undefined/); }
-    expect(say('building.improved', { building: 'kitchen', upgrade: 'bigOven' })).toBe('Obra terminada en Cocina: horno grande.');
+    expect(say('building.improved', { building: 'kitchen', upgrade: 'bigOven' })).toBe('Ha terminado la obra en Cocina, que ahora tiene una mejora: horno grande.');
   });
   it('la llegada cuenta de dónde viene y las frases van rotando', () => {
     expect(say('mage.arrived', { origin: 'mill' })).toContain(ORIGIN.mill);

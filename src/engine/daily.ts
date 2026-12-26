@@ -1,7 +1,7 @@
 /** Cierre del día, en el orden de GDD §3. */
 import type { GameState, Mage, TaskKind } from '../shared/types.ts';
 import { B, BUILDINGS, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
-import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, boon, chance, charm, clamp, dayOf, favor, isLent, levelOf, log, perk, seasonOf, spell, take, usable, whole } from './core.ts';
+import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, boon, chance, charm, clamp, dayOf, favor, frost, isLent, levelOf, log, perk, seasonOf, spell, take, usable, whole } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
 import { bonus, closePersona, factor } from './persona.ts';
@@ -73,10 +73,12 @@ export function focusStep(focus: number, meditations: number): number {
   return Math.max(0, focus - (meditations >= 1 ? f.lossLow : f.lossNone));
 }
 function focus(s: GameState): void {
-  const r = schoolMeditation(s), uneasy = s.mages.some((m) => m.done.includes('necromancy'));
+  const r = schoolMeditation(s), vigil = frost(s, 'vigil'), uneasy = s.mages.some((m) => m.done.includes('necromancy'));
   for (const m of s.mages) if (!m.trip) {
     const before = m.focus;
     m.focus = focusStep(m.focus, m.done.filter((k) => k === 'meditate').length * factor(m, 'meditate') * perk(s, 'meditationHall', 'meditate', 1) + r);
+    // Las noches largas de las regiones más frías. No empuja a la iluminación: se queda en el tope.
+    if (vigil && m.focus < B.focus.cap && m.schedule[3]?.kind === 'meditate' && m.done.includes('meditate')) m.focus = Math.min(B.focus.cap, m.focus + vigil);
     if (m.focus < before) m.focus = Math.max(0, m.focus - bonus(m, 'gloom'));
     if (uneasy && m.specialty !== 'necromancer' && !m.enlightened) m.focus = Math.max(0, m.focus - B.advanced.unease);
     if (!levelOf(s, 'refectory')) m.focus = Math.max(0, m.focus - B.focus.noRefectory);
@@ -136,7 +138,9 @@ function enlighten(s: GameState): void {
 }
 
 function spoil(s: GameState): void {
-  const day = dayOf(s);
+  const day = dayOf(s), keep = frost(s, 'keep');
+  // Con frío hay noches en que la comida no envejece.
+  if (keep && day % keep === 0) for (const p in s.store) if (PRODUCTS[p]!.food && PRODUCTS[p]!.store === 'kitchen') for (const l of s.store[p]!) if (l.expires !== null) l.expires++;
   for (const p in s.store) {
     const gone = s.store[p]!.filter((l) => l.expires !== null && l.expires <= day);
     if (!gone.length) continue;

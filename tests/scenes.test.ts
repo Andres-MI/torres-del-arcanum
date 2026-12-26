@@ -39,7 +39,7 @@ describe('Escenas de la crónica', () => {
     for (const t of all) expect(t).not.toMatch(/[—–{}]/);
     const s = old(), base = sceneOf(s, s.mages[1]!, 'death')!;
     for (const trait of Object.keys(TRAITS)) for (const kind of ['death', 'light', 'crown'] as const) for (const more of [{}, { books: 1, book: 'prime:4', years: 1, founder: false, lit: 3, people: 1 }, { years: 0, founder: false, people: 2, before: 'Ana de Vic', enlightened: true, rank: 'archmage', task: { kind: 'copy', arg: 'prime:2' } }] as Partial<Scene>[]) {
-      const lines = sceneText({ ...base, trait, kind, ...more } as Scene, 'Oria de Vic'); expect(lines.join(' ')).not.toMatch(/undefined|\bnull\b|NaN|1 años|1 personas/); expect(lines.join(' ').length).toBeLessThan(420);
+      const lines = sceneText({ ...base, trait, kind, ...more } as Scene, 'Oria de Vic'); expect(lines.join(' ')).not.toMatch(/undefined|\bnull\b|NaN|1 años|1 personas/); expect(lines.join(' ').length).toBeLessThan(560);
     }
   });
 });

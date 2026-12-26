@@ -1,6 +1,6 @@
 /** Azar con semilla, calendario, crónica, almacenes y consultas compartidas por todos los sistemas. */
 import type { ChronicleEntry, Favor, GameState, Mage, Moon, Season } from '../shared/types.ts';
-import { B, CREATURES, PRODUCTS, SITES, SPELLS, ORNAMENTS, UPGRADES, type Upgrade } from './data.ts';
+import { B, CREATURES, PRODUCTS, REGIONS, SITES, SPELLS, ORNAMENTS, UPGRADES, type Upgrade } from './data.ts';
 
 // --- Azar (mulberry32; el estado vive en la partida) ---
 export function random(s: { rng: number }): number {
@@ -47,6 +47,8 @@ export const levelOf = (s: GameState, building: string): number => s.buildings[b
 export const perk = (s: GameState, building: string, effect: keyof Omit<Upgrade, 'building' | 'mats'>, none = 0): number => { const u = s.buildings[building]?.upgrade; return (u && UPGRADES[u]?.[effect]) || none; };
 /** Ventaja por tener completa una serie del libro de la escuela, o 0. */
 export const boon = (s: GameState, series: keyof typeof B.album.boon): number => (s.album.done[series] === undefined ? 0 : B.album.boon[series]);
+/** Lo bueno del invierno donde hace frío: `vigil`, maná de más para quien medita en la Vigilia; `keep`, cada cuántos días la comida no envejece (0, nunca). */
+export const frost = (s: GameState, kind: 'vigil' | 'keep'): number => (seasonOf(dayOf(s)) === 'winter' ? B.cold[kind][REGIONS[s.region]!.cold]! : 0);
 /** Lo que suma ahora mismo la ventaja pasajera de una fiesta, o 0. */
 export const favor = (s: GameState, kind: Favor['kind']): number => (s.favor?.kind === kind && dayOf(s) < s.favor.until ? B.feasts[kind] : 0);
 /** Encanto: lo que suman los adornos y las rarezas del criadero. */

@@ -15,11 +15,11 @@ export function Work({ s, act, place, id, site, onDone }: Pick<Game, 's' | 'act'
   return (
     <>
       <p>{BUILDING[id]![1]}</p>
-      {job && <p className="busy">{s.mages.some((m) => m.specialty === job) ? `Trabaja aquí: ${s.mages.filter((m) => m.specialty === job).map((m) => m.name).join(', ')}.` : `Solo para especialistas: ${SPECIALTY[job][0].toLowerCase()}. Se estudia desde la ficha de un mago.`}</p>}
-      {b.condition < 100 && <p className="warn">Conservación: {Math.round(b.condition)} %</p>}
-      {b.work ? <p className="busy">{b.work.upgrade ? UPGRADE[b.work.upgrade]![0] : 'En obras'}: {b.work.daysLeft} {b.work.daysLeft === 1 ? 'día' : 'días'}</p> : max ? <p className="note">Nivel máximo</p> : <>
+      {job && <p className="busy">{s.mages.some((m) => m.specialty === job) ? `Trabaja aquí: ${s.mages.filter((m) => m.specialty === job).map((m) => m.name).join(', ')}.` : `Solo para especialistas: ${SPECIALTY[job][0].toLowerCase()}. La especialidad se estudia desde la ficha de cada mago.`}</p>}
+      {b.condition < 100 && <p className="warn">Está al {Math.round(b.condition)} % porque algún mes no se pagó el mantenimiento.</p>}
+      {b.work ? <p className="busy">{b.work.upgrade ? UPGRADE[b.work.upgrade]![0] : 'En obras'}: {b.work.daysLeft} {b.work.daysLeft === 1 ? 'día' : 'días'}</p> : max ? <p className="note">Ya no se puede ampliar más.</p> : <>
         <p className="cost">{parts.map(([k, q]) => <span key={k} data-short={have(k) < q || undefined}>{q.toLocaleString('es')} {k === 'gold' ? 'oro' : PRODUCT[k]!.toLowerCase()}</span>)}</p>
-        {need ? <p className="note">Pide el grimorio Arquitectura arcana {need}.</p> : <button disabled={parts.some(([k, q]) => have(k) < q)} onClick={() => { if (needsSite(s, id) && site === undefined) place(id); else if (act({ type: 'build', building: id, ...(site === undefined ? {} : { site }) })) onDone?.(); }}>{b.level ? `Ampliar en ${def.days * to} días` : needsSite(s, id) && site === undefined ? `Elegir parcela (${def.days * to} días de obra)` : `Construir en ${def.days * to} días`}</button>}</>}
+        {need ? <p className="note">Para esta obra hace falta copiar antes el grimorio Arquitectura arcana {need}.</p> : <button disabled={parts.some(([k, q]) => have(k) < q)} onClick={() => { if (needsSite(s, id) && site === undefined) place(id); else if (act({ type: 'build', building: id, ...(site === undefined ? {} : { site }) })) onDone?.(); }}>{b.level ? `Ampliar en ${def.days * to} días` : needsSite(s, id) && site === undefined ? `Elegir parcela (${def.days * to} días de obra)` : `Construir en ${def.days * to} días`}</button>}</>}
       {b.level > 0 && <><Upgrades s={s} act={act} id={id} /><Decor s={s} act={act} id={id} /></>}
     </>
   );
@@ -31,7 +31,7 @@ function Upgrades({ s, act, id }: Part) {
   if (!list.length) return null;
   return (
     <details><summary>Mejora: {b.upgrade ? UPGRADE[b.upgrade]![0].toLowerCase() : 'ninguna'}</summary>
-      <p className="note">Solo cabe una. Si pones la otra, esta se pierde y no se devuelve el oro.</p>
+      <p className="note">Cada edificio admite una sola mejora. Puedes cambiarla más adelante, pero perderás la anterior y el oro que costó.</p>
       <ul className="extras">{list.map((u) => {
         const def = UPGRADES[u]!, parts: [string, number][] = [['gold', def.gold], ...Object.entries(def.mats)], have = (k: string) => (k === 'gold' ? s.gold : usable(s, k)), on = b.upgrade === u;
         return <li key={u}><b>{UPGRADE[u]![0]}</b><p>{UPGRADE[u]![1]}</p>
@@ -59,5 +59,5 @@ export function Works({ s, act, place }: Game) {
       <div className="grid">{Object.entries(s.buildings).filter(([id]) => !!BUILDINGS[id]!.advanced === advanced).map(([id, b]) => (
         <article key={id} className="tile" data-off={b.level === 0 || undefined}><h3>{BUILDING[id]![0]} <small>{levelName(b.level)}</small></h3><Work s={s} act={act} place={place} id={id} /></article>))}</div>
   );
-  return <><h2>Edificios y obras</h2><p className="note">Los edificios nuevos van en la parcela que elijas. Quedan {freeSites(s).length} libres. Una vez puestos no se mueven.</p><p className="note">Prestigio {s.prestige}, encanto {charm(s)}. El prestigio se gana con las metas y abre adornos; no se gasta. El encanto atrae más aldeanos los domingos y da algo de maná a toda la escuela.</p>{list(false)}<h2>Edificios avanzados</h2>{list(true)}</>;
+  return <><h2>Edificios y obras</h2><p className="note">Cada edificio nuevo se levanta en la parcela que elijas, y quedan {freeSites(s).length} libres. Elige con calma el sitio, porque después no se puede mover.</p><p className="note">La escuela tiene {s.prestige} de prestigio y {charm(s)} de encanto. El prestigio se gana cumpliendo metas y permite poner adornos mejores, sin gastarse. El encanto viene de esos adornos: atrae a más aldeanos y da algo de maná a todos.</p>{list(false)}<h2>Edificios avanzados</h2>{list(true)}</>;
 }
