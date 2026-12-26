@@ -1,5 +1,5 @@
 /** Textos en español. Tono: humor seco (GDD §2). No todas las frases llevan chiste: el que no aporta, sobra. */
-import type { Area, ChronicleEntry, RivalKind, Specialty, Trip, GameState } from '../shared/types.ts';
+import type { Area, ChronicleEntry, RivalKind, Specialty, Trip, GameState, Scene } from '../shared/types.ts';
 
 export const SLOTS = ['Alba', 'Cénit', 'Ocaso', 'Vigilia'];
 export const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -88,6 +88,39 @@ export const EVENT: Record<string, { title: string; text: string; options: strin
   bookseller: { title: 'Un librero de paso', text: 'Trae un original de {spell} III envuelto en una manta de caballo. Preguntado por el dueño anterior, cambia de tema.', options: ['Comprarlo (1500 de oro)', 'Dejarlo ir'] },
   chest: { title: 'Un baúl en la cripta', text: 'Al mover una lápida ha aparecido un baúl con el sello de {spell}. Lleva un aviso en la tapa que nadie sabe leer.', options: ['Que lo abra {name}', 'No tocarlo'] },
 };
+/** Escenas, por rasgo: qué se echa de menos, qué hizo al iluminarse y su primera orden al frente de la escuela. */
+export const MOMENT: Record<string, [string, string, string]> = {
+  earlyBird: ['Desde entonces el gallo canta solo y el patio amanece sin barrer.', 'Pasó antes del Alba, así que no había nadie despierto para verlo.', 'Su primera orden ha sido adelantar la campana. La segunda, esconder la campana para que no la escondan otros.'],
+  nightOwl: ['En la biblioteca sobran velas y nadie se alegra.', 'Ocurrió de madrugada, y solo se enteró la lechuza.', 'Ha convocado la primera reunión a medianoche. Han ido tres personas y una dormía.'],
+  glutton: ['La cocinera sigue haciendo dos raciones de más. Dice que es por costumbre.', 'Dejó la cena a medias y por eso supimos que pasaba algo.', 'Lo primero que ha inspeccionado es la despensa. Ha tardado toda la tarde y no ha dejado informe.'],
+  ironStomach: ['Hubo que tirar un queso. Antes nunca hacía falta.', 'Hay quien lo achaca a las setas, pero las había comido toda la mesa.', 'Ha probado las gachas y no ve motivo para cambiarlas. Se le ha rogado que lo piense.'],
+  quiet: ['El comedor está igual de callado que antes y, sin embargo, se nota.', 'No dijo nada. Lo dejó apuntado en un papel, debajo de la sal.', 'Su discurso duró una frase. Se ha pedido que conste como el mejor que se recuerda.'],
+  clumsy: ['Los gansos han pasado dos días mirando la puerta del criadero, sin nadie a quien perseguir.', 'Tropezó con el cubo del pasillo y, según cuenta, ya no llegó a caer del todo.', 'Ha pedido que el criadero lo visite otra persona en su nombre.'],
+  beastFriend: ['Hay una gallina que todavía duerme delante de su cuarto.', 'Esa noche las criaturas se quedaron en silencio, y luego comieron el doble.', 'Ha subido a la torre con sus libros, una silla y una gallina.'],
+  wanderer: ['Sus botas siguen en la entrada, con barro de tres pueblos.', 'Le vino en mitad de un paseo. Terminó el paseo.', 'La primera audiencia la ha dado andando. Hay quien se ha quedado en la segunda cuesta.'],
+  gloomy: ['Llovió, y a más de uno le pareció que lo había dejado encargado.', 'Dijo que era de esperar y que seguramente no duraría. Dura.', 'Ha empezado advirtiendo de que esto acabará mal. La escuela lo ha encontrado tranquilizador.'],
+  curious: ['En sus bolsillos había dos tornillos del reloj de sol, un diente de tejón y una lista de preguntas.', 'Le preguntamos cómo es. Contestó con otras cuatro preguntas.', 'Ha pedido las llaves de todas las puertas, incluidas las tres que nadie sabía que existían.'],
+  steadyHand: ['Dejó una página a medio copiar. La última línea está tan recta como la primera.', 'No derramó ni una gota de lo que tenía en la mano.', 'Ha firmado los papeles de tres años en una mañana. Las firmas son idénticas.'],
+  hardy: ['Costó creerlo. La viga del patio había salido peor parada.', 'Se levantó, partió la leña que quedaba y entonces lo contó.', 'Ha subido el escritorio a la torre sin ayuda. Estaba dentro el tintero, abierto.'],
+  sickly: ['Tenía dicho que no era nada. Era lo único que decía siempre.', 'Se fue a la enfermería a preguntar si aquello era grave.', 'Ha mandado poner una cama en el despacho y un jarabe en cada piso.'],
+  greenThumb: ['Las calabazas del patio han dado fruto fuera de temporada. No se han tocado.', 'En el cuarto ha florecido el perchero.', 'Ha puesto macetas en toda la escalera. Se sube peor, pero huele mejor.'],
+  lazy: ['Su banco favorito tiene sol a media mañana. Ahora nos turnamos.', 'Dice que el secreto era no levantarse.', 'Ha declarado que dirigir consiste en no estorbar, y se ha echado la siesta para dar ejemplo.'],
+  chilly: ['Han aparecido once mantas en su cuarto. Seis eran de otros y se han dejado donde estaban.', 'Aquella noche se quitó la manta. Fue la primera señal.', 'La torre tiene ahora tres braseros. Las cartas llegan calientes.'],
+  charmer: ['Han subido de la aldea más personas de las que cabían, y cada una decía ser la única que venía por amistad.', 'Se ha corrido la voz y hay cola en la puerta. Dos traen flores.', 'El recaudador ha venido a presentar sus respetos y ha olvidado de nuevo a qué venía.'],
+  loner: ['Pidió poca gente. Fuimos todos, pero nos pusimos lejos unos de otros.', 'Tardamos dos días en saberlo, porque no le pareció asunto nuestro.', 'Ha colgado un horario de visitas. Está en blanco.'],
+  chatterbox: ['Quedó una historia a medias. Hay tres versiones del final y ninguna convence.', 'Estuvo una hora sin hablar. Varias personas fueron a buscar a un sanador.', 'El discurso empezó a la hora de comer y se cenó escuchándolo.'],
+  goodFellow: ['Al vaciar su cuarto salieron cosas prestadas a media escuela. Todas las había prestado.', 'Pidió que no se hiciera fiesta y que repartiéramos su cena.', 'Ha empezado por preguntar a cada cual cómo está. Hay quien no sabía qué contestar.'],
+};
+/** Lo que deja alguien según lo que mejor hacía. */
+const LEFT: Record<string, string> = { vigor: 'Media leña del cobertizo la había partido con sus manos.', dexterity: 'Quedan sus arreglos por toda la casa, y ninguno se ha soltado.', talent: 'Lo que se le daba bien era la magia, y procuraba que no se notara mucho.', erudition: 'Dejó anotaciones en los márgenes de casi todos los libros, algunas con insultos al autor.', presence: 'Cuando entraba en una sala la gente bajaba la voz.', scripts: 'Sabía despedirse en más lenguas que nadie en la escuela.' };
+/** El relato de una escena, en frases cortas. */
+export function sceneText(x: Scene, name: string): string[] {
+  const short = name.split(' de ')[0]!, [missed, lit, order] = MOMENT[x.trait]!, book = x.book && `${SPELL[x.book.split(':')[0]!]} ${ROMAN[Number(x.book.split(':')[1])]}`;
+  const time = x.founder ? 'estaba aquí desde el primer día' : x.years < 1 ? 'llevaba menos de un año con nosotros' : `llevaba ${x.years === 1 ? 'un año' : `${x.years} años`} en la escuela`;
+  if (x.kind === 'death') return [`${short} ${time}${x.rank === 'archmage' ? ' y dirigía la escuela' : ''}. ${missed}`, book ? (x.books === 1 ? `Nos deja un grimorio copiado de su mano: ${book}.` : `Nos deja ${x.books} grimorios copiados de su mano. El último fue ${book}.`) : LEFT[x.skill]!, ...(x.enlightened ? ['Había alcanzado la iluminación, y eso la escuela lo conserva en su cuenta de puntos.'] : [])];
+  if (x.kind === 'light') return [`${short} ${time}. ${x.task ? `Ese día tenía por tarea ${low(taskName(x.task))}, y la terminó.` : 'Ese día no tenía ninguna tarea, por si alguien busca el método.'}`, lit, x.lit === 1 ? 'Es la primera persona iluminada de la casa. Con ella medita mejor toda la escuela.' : `Ya van ${x.lit} en la historia de la escuela.`];
+  return [`${short} ${time}. ${x.before ? `Ocupa el sitio de ${x.before}, cuyo nombre sigue en la puerta.` : 'El nombre de la puerta sigue siendo el anterior.'}`, order, x.people === 1 ? 'De momento no tiene a nadie a quien mandar.' : `Tiene ${x.people - 1} ${x.people === 2 ? 'persona' : 'personas'} a su cargo.`];
+}
 /** Fechas señaladas: nombre, de qué va y maneras de celebrarla (nombre, qué se gana y qué queda en la crónica). */
 export const FEAST: Record<string, { title: string; text: string; options: Record<string, [string, string, string]> }> = {
   carnival: { title: 'Carnaval', text: 'Al día siguiente empieza la Cuaresma, así que se come lo que quede. En la aldea ya ensayan cómo pintarse la cara.', options: {
@@ -287,7 +320,7 @@ export const LINES: Record<string, string[]> = {
   'mage.arrived': ['{name} pide plaza en la escuela.', 'Ha llegado {name} con una bolsa pequeña y los pies mojados.', '{name} se presenta en la puerta y se queda.'],
   'mage.promoted': ['{name} termina el aprendizaje. Ya puede quejarse en las reuniones.'],
   'mage.left': ['{name} se ha marchado de noche. En la cama había una nota de dos líneas.'], 'mage.expelled': ['{name} ya no pertenece a la escuela. Hoy se ha cenado en silencio.'],
-  'mage.enlightened': ['{name} ha alcanzado la iluminación durante la Vigilia y ruega que no se haga ruido.'],
+  'mage.enlightened': ['{name} ha alcanzado la iluminación durante la Vigilia y ruega que no se haga ruido.', '{name} ha alcanzado la iluminación. Por la mañana ha pedido gachas, como siempre.', 'Esta noche había luz en el cuarto de {name} y ninguna vela: ha alcanzado la iluminación.', '{name} ha alcanzado la iluminación y pregunta si hoy hay que trabajar igual. Se le ha dicho que sí.'],
   'mage.starving': ['{name} se ha acostado sin cenar porque no quedaba nada.', 'No hubo cena para {name}.'], 'mage.poisoned': ['Las setas que comió {name} eran de las otras.'],
   'mage.ill.mild': ['{name} tose desde ayer.', '{name} no se encuentra bien.'], 'mage.ill.severe': ['{name} guarda cama con fiebre alta.'], 'mage.ill.critical': ['{name} está muy grave.'], 'mage.cured': ['{name} se ha recuperado.', '{name} ya está bien y ha vuelto a protestar por la sopa.'],
   'mage.death.illness': ['Ha muerto {name}, a los {age} años. Han dejado su sitio puesto en la mesa.'], 'mage.death.age': ['{name} murió mientras dormía, a los {age} años. Había dejado los libros en orden.'],

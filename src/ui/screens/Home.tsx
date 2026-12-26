@@ -12,6 +12,7 @@ import type { Place } from '../map/draw.ts';
 import { SchoolMap, type Hit } from '../map/SchoolMap.tsx';
 import { Figure } from '../sprites/Figure.tsx';
 import { Sheet } from '../Sheet.tsx';
+import { Moment } from './Chronicle.tsx';
 import { Dates } from './Dates.tsx';
 import { Goals } from './Goals.tsx';
 import { Profile } from './Profile.tsx';
@@ -73,7 +74,7 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
       {plot !== null && <Sheet title="Parcela libre" onClose={() => setPlot(null)}><p>Terreno llano y sin dueño conocido. ¿Qué se construye aquí?</p>
         <div className="choices">{Object.keys(s.buildings).filter((id) => needsSite(s, id)).sort((a, b) => Number(!!BUILDINGS[a]!.advanced) - Number(!!BUILDINGS[b]!.advanced)).map((id) => <details key={id}><summary><b>{BUILDING[id]![0]}</b> <small>{buildCost(id, 1).gold.toLocaleString('es')} oro{bookFor(id, 1) && !hasBook(s, 'architecture', 1) ? ', falta el grimorio' : ''}</small></summary><Work s={s} act={act} place={place} id={id} site={plot} onDone={() => setPlot(null)} /></details>)}</div></Sheet>}
       {mage && <Profile s={s} act={act} m={mage} onClose={() => setChosen(null)} />}
-      <section><h2>Crónica</h2><ol className="chronicle">{s.chronicle.filter((e) => e.weight > 1).slice(-4).reverse().map((e, i) => <li key={i} data-weight={e.weight}><span>{line(e)}</span></li>)}</ol><button className="quiet" onClick={openChronicle}>Leer la crónica</button></section>
+      <section><h2>Crónica</h2><ol className="chronicle">{s.chronicle.filter((e) => e.weight > 1).slice(-4).reverse().map((e, i) => <li key={i} data-weight={e.weight}><div><span>{line(e)}</span><Moment e={e} /></div></li>)}</ol><button className="quiet" onClick={openChronicle}>Leer la crónica</button></section>
     </>
   );
 }

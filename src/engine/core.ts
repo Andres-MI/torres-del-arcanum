@@ -34,8 +34,8 @@ export const dateOf = (tick: number) => {
 export const ageOf = (m: Mage, day: number): number => Math.floor((day - m.birthDay) / YEAR);
 
 // --- Crónica (§23.2) ---
-export function log(s: GameState, weight: ChronicleEntry['weight'], key: string, data: ChronicleEntry['data'] = {}): void {
-  s.chronicle.push({ tick: s.tick, key, weight, data });
+export function log(s: GameState, weight: ChronicleEntry['weight'], key: string, data: ChronicleEntry['data'] = {}, scene?: ChronicleEntry['scene']): void {
+  s.chronicle.push({ tick: s.tick, key, weight, data, ...(scene ? { scene } : {}) });
   s.tally[key] = (s.tally[key] ?? 0) + 1;
   // Se olvida lo menor y antiguo; los hitos (peso 3) se conservan siempre.
   if (s.chronicle.length > 1200) s.chronicle = s.chronicle.filter((e, i) => e.weight === 3 || i > s.chronicle.length - 800);

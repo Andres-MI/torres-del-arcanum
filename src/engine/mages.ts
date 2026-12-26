@@ -1,5 +1,6 @@
 /** Generación de magos, aspecto, habilidades y multiplicadores (§5, §6). */
 import type { GameState, Mage, Rank, Sex, Skill, TaskKind } from '../shared/types.ts';
+import { sceneOf } from './scenes.ts';
 import { B, LOOKS, NAMES, PASTS, REGIONS } from './data.ts';
 import { aptitude, bonus, shape } from './persona.ts';
 import { YEAR, ageOf, chance, dayOf, int, log, pick, random } from './core.ts';
@@ -65,7 +66,7 @@ export function crown(s: GameState, m: Mage): void {
   m.rank = 'archmage'; m.settled = true;
   m.look.figure = chooseFigure(s, m, 'archmage');
   s.successionBy = null;
-  log(s, 3, 'archmage.new', { name: m.name });
+  log(s, 3, 'archmage.new', { name: m.name }, sceneOf(s, m, 'crown'));
 }
 export function birthday(m: Mage, day: number): void {
   if (ageOf(m, day) >= GREY_AGE) m.look.hair = 'cano';

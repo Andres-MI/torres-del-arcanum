@@ -7,7 +7,8 @@ import { FEASTS } from '../../engine/feasts.ts';
 import { bookFor } from '../../engine/game.ts';
 import { mustTravel } from '../../engine/tasks.ts';
 import { holders } from '../../engine/world.ts';
-import { BUILDING, CREATURE, CREATURE_USE, DEED, FEAST, MONTHS, PRODUCT, RARE, REGION, ROMAN, SEASON, SERIES, SPELL } from '../es.ts';
+import { Moment } from './Chronicle.tsx';
+import { BUILDING, CREATURE, CREATURE_USE, DEED, FEAST, MONTHS, PRODUCT, RARE, REGION, ROMAN, SEASON, SERIES, SPELL, line } from '../es.ts';
 
 const list = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} y ${x.at(-1)}` : x[0] ?? '');
 const seasons = (x: string[]) => `en ${list(x.map((k) => SEASON[k as keyof typeof SEASON].toLowerCase()))}`;
@@ -48,6 +49,7 @@ function Shelf({ s }: { s: GameState }) {
 /** Libro de la escuela: todo lo conseguido y los huecos de lo que falta. */
 export function Album({ s, go }: Game) {
   const order: Series[] = ['deeds', ...ORDER.filter((x) => x !== 'deeds')], n = order.reduce((t, x) => t + found(s, x), 0), all = order.reduce((t, x) => t + sizeOf(x), 0);
+  const people = s.chronicle.filter((e) => e.scene).reverse();
   return <section className="album"><h2>Libro de la escuela <small>{n} de {all}</small></h2>
     <Gauge n={n} of={all} />
     <p className="note">Lo que se apunta aquí no se borra, aunque luego se pierda. Cada hito da 2 de prestigio, cada serie 3 al llegar a la mitad y 10 al completarse, además de una ventaja que se queda para siempre.</p>
@@ -56,5 +58,6 @@ export function Album({ s, go }: Game) {
         <p>{SERIES[x]![1]}</p><p className={won ? 'won' : 'note'}>{won ? 'Ventaja conseguida' : 'Al completarla'}: {SERIES[x]![2].charAt(0).toLowerCase() + SERIES[x]![2].slice(1)}</p>
         {x === 'library' ? <Shelf s={s} /> : <ul className="stamps">{Object.keys(ALBUM[x]).map((id) => [id, s.album.found[`${x}/${id}`]] as const).sort((p, q) => Number(!!q[1]) - Number(!!p[1])).map(([id, f]) => { const [name, how] = entry(s, x, id); return <li key={id} data-got={!!f || undefined}><b>{name}</b><small>{f ? <>{x === 'deeds' && `${DEED[id]![2]} `}{stamp(f)}</> : how}</small></li>; })}</ul>}
       </details>); })}
+    {people.length > 0 && <details><summary><b>Personas</b><span>{people.length}</span></summary><p className="note">Relevos, iluminaciones y despedidas.</p><ol className="chronicle">{people.map((e, i) => <li key={i}><time>{dateOf(e.tick).year}</time><div><span>{line(e)}</span><Moment e={e} /></div></li>)}</ol></details>}
     <button className="quiet" onClick={() => go('home')}>Volver a la escuela</button></section>;
 }

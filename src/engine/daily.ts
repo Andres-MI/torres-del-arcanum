@@ -12,6 +12,7 @@ import { checkGoals } from './goals.ts';
 import { closeWorld } from './world.ts';
 import { closeFeasts } from './feasts.ts';
 import { dailyEvents } from './events.ts';
+import { sceneOf } from './scenes.ts';
 import { closeSteward } from './steward.ts';
 import { updateScore } from './score.ts';
 
@@ -118,10 +119,11 @@ function health(s: GameState, m: Mage, fed: boolean): void {
   } else if (m.illness && (ratio >= h.mild.below + 0.1 || (was !== 'critical' && m.illness.days >= h[was as 'mild' | 'severe'].days))) cure(s, m);
 }
 export function die(s: GameState, m: Mage, cause: string): void {
+  const scene = sceneOf(s, m, 'death');
   s.mages.splice(s.mages.indexOf(m), 1);
   const age = ageOf(m, dayOf(s));
   s.graves.push({ name: m.name, day: dayOf(s), age, enlightened: m.enlightened });
-  log(s, 3, `mage.death.${cause}`, { name: m.name, age });
+  log(s, 3, `mage.death.${cause}`, { name: m.name, age }, scene);
   if (m.rank === 'archmage') s.successionBy = dayOf(s) + 2;
 }
 function enlighten(s: GameState): void {
@@ -129,7 +131,7 @@ function enlighten(s: GameState): void {
   for (const m of s.mages) {
     if (m.enlightened || m.rank === 'apprentice' || m.focus < f.cap) continue;
     m.focus = chance(s, f.enlightenChance) ? m.focus + 1 : f.cap;
-    if (m.focus >= 100) { m.enlightened = true; m.focus = 100; log(s, 3, 'mage.enlightened', { name: m.name }); }
+    if (m.focus >= 100) { m.enlightened = true; m.focus = 100; log(s, 3, 'mage.enlightened', { name: m.name }, sceneOf(s, m, 'light')); }
   }
 }
 

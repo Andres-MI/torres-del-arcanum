@@ -75,7 +75,10 @@ export type Album = { found: Record<string, { day: number | null; name?: string 
 export type Favor = { kind: 'calm' | 'tithe' | 'sell'; until: number };
 export type Book = { spell: string; level: number; pages: number; total: number; condition: number };
 export type ActiveEvent = { kind: string; expires: number; mageId?: number; spell?: string; failed?: boolean };
-export type ChronicleEntry = { tick: number; key: string; weight: 1 | 2 | 3; data: Record<string, string | number> };
+/** Retrato de una persona en un momento grande: se guarda lo que era entonces. */
+export type Scene = { kind: 'death' | 'light' | 'crown'; look: Appearance; rank: Rank; years: number; founder: boolean; enlightened: boolean; trait: string; skill: Skill;
+  books: number; book?: string; task?: { kind: TaskKind; arg?: string }; people: number; lit: number; before?: string };
+export type ChronicleEntry = { tick: number; key: string; weight: 1 | 2 | 3; data: Record<string, string | number>; scene?: Scene };
 
 export type GameState = {
   version: 1; seed: number; rng: number; tick: number; nextId: number;

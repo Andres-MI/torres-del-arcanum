@@ -32,6 +32,7 @@ export function Profile({ s, act, m, onClose }: Pick<Game, 's' | 'act'> & { m: M
       <div className="card"><Figure look={m.look} scale={2} label={m.name} />
         <dl><dt>Rango</dt><dd>{title(m)}</dd><dt>Edad</dt><dd>{ageOf(m, day)} años</dd><dt>Nacimiento</dt><dd>{date(m.birthDay)}</dd><dt>Ingreso</dt><dd>{date(m.joinedDay)}</dd><dt>Hoy come</dt><dd>{FOOD[dietOf(m)]}</dd></dl></div>
       {m.enlightened && <p className="busy">Ha alcanzado la iluminación.</p>}
+      {!m.enlightened && m.focus > B.focus.cap && <p className="busy">Va camino de la iluminación. Cada noche puede avanzar un punto o volver a {B.focus.cap}. Al llegar a 100 se queda así para siempre.</p>}
       {m.trip && <p className="busy">{tripLine(s, m.trip)}</p>}
       {m.illness && <p className="warn">{ILL[m.illness.level]}, {m.illness.days} días.</p>}
       <Story m={m} />
