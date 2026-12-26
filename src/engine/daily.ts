@@ -1,12 +1,13 @@
 /** Cierre del día, en el orden de GDD §3. */
 import type { GameState, Mage, TaskKind } from '../shared/types.ts';
 import { B, BUILDINGS, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
-import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, chance, clamp, dayOf, isLent, levelOf, log, seasonOf, spell, take, usable } from './core.ts';
+import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, chance, charm, clamp, dayOf, isLent, levelOf, log, perk, seasonOf, spell, take, usable } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
 import { bonus, closePersona, factor } from './persona.ts';
 import { closeHerd } from './herd.ts';
 import { journey } from './travel.ts';
+import { checkGoals } from './goals.ts';
 import { closeWorld } from './world.ts';
 import { dailyEvents } from './events.ts';
 import { updateScore } from './score.ts';
@@ -46,7 +47,7 @@ function eat(s: GameState, m: Mage): boolean {
   for (let i = factor(m, 'eats'); i > 1; i--) { const more = ALL_FOOD.filter(have).sort((a, b) => usable(s, b) - usable(s, a))[0]; if (more) take(s, more, 1); else m.focus = Math.max(0, m.focus - 1); }
   // El Magíster come por dos.
   if (m.rank === 'archmage' && s.offices[s.region]!.holder === 0) take(s, food, 1);
-  if (!proper && bonus(m, 'stomach')) proper = true;
+  if (!proper && (bonus(m, 'stomach') || perk(s, 'refectory', 'diet'))) proper = true;
   if (!proper) { m.health -= h.wrongDiet; m.focus = clamp(m.focus - h.wrongDietFocus, 0, 100); }
   if (s.schoolLevel >= 3) for (const p of s.schoolLevel >= 4 ? ['bread', 'cheese'] : ['bread']) if (!take(s, p, 1)) { m.health -= h.wrongDiet; proper = false; }
   return proper;
@@ -58,7 +59,7 @@ export function schoolMeditation(s: GameState): number {
   const r = f.building * (levelOf(s, 'meditationHall') + levelOf(s, 'stoneGarden') + Math.max(0, levelOf(s, 'tower') - 1))
     + f.prime * spell(s, 'prime') + f.enlightened * s.mages.filter((m) => m.enlightened).length + (archmage(s)?.done.includes('lead') ? f.lead : 0)
     + (s.mages.some((m) => m.done.includes('stargaze')) ? B.advanced.stars * (1 + levelOf(s, 'observatory')) : 0);
-  return Math.min(f.rMax, r);
+  return Math.min(f.rMax, r + perk(s, 'meditationHall', 'calm') + Math.min(B.charm.calmMax, charm(s) * B.charm.calm));
 }
 export function focusStep(focus: number, meditations: number): number {
   const f = B.focus;
@@ -70,7 +71,7 @@ function focus(s: GameState): void {
   const r = schoolMeditation(s), uneasy = s.mages.some((m) => m.done.includes('necromancy'));
   for (const m of s.mages) if (!m.trip) {
     const before = m.focus;
-    m.focus = focusStep(m.focus, m.done.filter((k) => k === 'meditate').length * factor(m, 'meditate') + r);
+    m.focus = focusStep(m.focus, m.done.filter((k) => k === 'meditate').length * factor(m, 'meditate') * perk(s, 'meditationHall', 'meditate', 1) + r);
     if (m.focus < before) m.focus = Math.max(0, m.focus - bonus(m, 'gloom'));
     if (uneasy && m.specialty !== 'necromancer' && !m.enlightened) m.focus = Math.max(0, m.focus - B.advanced.unease);
     if (!levelOf(s, 'refectory')) m.focus = Math.max(0, m.focus - B.focus.noRefectory);
@@ -89,11 +90,11 @@ function health(s: GameState, m: Mage, fed: boolean): void {
   if (seasonOf(day) === 'winter' && !levelOf(s, 'hearth')) m.health -= h.coldWinter * REGIONS[s.region]!.cold;
   if (seasonOf(day) === 'winter' && m.robeUntil <= day) m.health--;
   if (s.graves.length >= B.capacity.mausoleum * Math.max(1, levelOf(s, 'mausoleum'))) m.health -= h.fullMausoleum;
-  if (fed && !m.illness) m.health += h.recover + levelOf(s, 'infirmary');
+  if (fed && !m.illness) m.health += h.recover + levelOf(s, 'infirmary') + perk(s, 'dormitory', 'recover');
   if (m.illness) {
     m.illness.days++;
     if (m.illness.level !== 'critical') {
-      m.health -= h[m.illness.level].loss;
+      m.health -= h[m.illness.level].loss * perk(s, 'infirmary', 'sick', 1);
       for (const k in m.skills) { const q = k as keyof Mage['skills']; m.skills[q] = Math.max(0, m.skills[q] - B.sickSkillLoss); }
     }
   }
@@ -138,7 +139,7 @@ function spoil(s: GameState): void {
   for (const b of s.books.filter((x) => x.condition <= 0)) { s.books.splice(s.books.indexOf(b), 1); log(s, 3, 'book.lost', { spell: b.spell, level: b.level }); }
 }
 function grow(s: GameState): void {
-  if (seasonOf(dayOf(s)) !== 'winter') for (const p of s.plots) if (p.phase === 'growing') {
+  if (seasonOf(dayOf(s)) !== 'winter' || perk(s, 'garden', 'allYear')) for (const p of s.plots) if (p.phase === 'growing') {
     p.days++; if (p.caredToday) p.cared++;
     if (p.days >= CROPS[p.crop!]!.days) { p.phase = 'harvest'; p.progress = 0; log(s, 2, 'garden.ready', { product: p.crop! }); }
   }
@@ -152,6 +153,8 @@ export const upkeepOf = (s: GameState): number =>
 function works(s: GameState): void {
   for (const [id, b] of Object.entries(s.buildings)) {
     if (!b.work || --b.work.daysLeft > 0) continue;
+    const up = b.work.upgrade;
+    if (up) { b.upgrade = up; b.work = null; log(s, 3, 'building.improved', { building: id, upgrade: up }); continue; }
     b.level = b.work.to; b.work = null; b.condition = 100;
     if (id === 'garden') while (s.plots.length < b.level) s.plots.push(newPlot());
     log(s, 3, 'building.done', { building: id, level: b.level });
@@ -168,7 +171,7 @@ function calendar(s: GameState): void {
     if (!m.settled && m.done.length) settle(s, m);
     if (m.robeUntil <= day && take(s, 'robe', 1)) m.robeUntil = day + B.school.robeDays;
   }
-  s.villagers = v.base + authority(s) * v.presence;
+  s.villagers = v.base + authority(s) * v.presence + charm(s) * B.charm.villagers;
   if (day % 7 === 0 && day > 0) s.gold += Math.round(s.villagers * v.tax * (1 + 0.1 * spell(s, 'offering')) * (s.tithePenaltyUntil > day ? 0 : 1));
   if (day % MONTH === MONTH - 1) monthly(s);
   if (s.successionBy !== null && day >= s.successionBy) {
@@ -195,7 +198,11 @@ function monthly(s: GameState): void {
   log(s, 3, 'upkeep.unpaid', { gold: due });
   for (const [id, b] of Object.entries(s.buildings)) if (b.level > 0 && !BUILDINGS[id]!.freeUpkeep) {
     b.condition -= B.building.upkeepUnpaid * (1 - 0.25 * spell(s, 'preservation'));
-    if (b.condition <= 0) { b.level--; b.condition = 100; log(s, 3, 'building.lost', { building: id, level: b.level }); }
+    if (b.condition <= 0) {
+      b.level--; b.condition = 100;
+      if (!b.level) { delete b.upgrade; delete b.ornament; delete b.roof; if (b.work?.upgrade) b.work = null; }
+      log(s, 3, 'building.lost', { building: id, level: b.level });
+    }
   }
 }
 
@@ -213,6 +220,9 @@ export function closeDay(s: GameState): void {
   closeWorld(s);
   dailyEvents(s);
   updateScore(s);
+  const study = perk(s, 'refectory', 'study');
+  if (study) for (const m of s.mages) if (!m.trip) m.skills.erudition = Math.min(100, m.skills.erudition + study * (1 - m.skills.erudition / 100));
+  checkGoals(s);
   for (const m of s.mages) {
     const next: Mage['streak'] = {};
     for (const k of m.done) next[k] = (m.streak[k] ?? 0) + 1;

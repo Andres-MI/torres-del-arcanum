@@ -133,6 +133,6 @@ export function scene(snow: boolean) {
     }
     return rgba;
   };
-  return { pen, color, depth, places, flat, dot, put, white, walls, cover, ring, tube, cone, post, box, floor, ball, puff, oak, pine, rock, bush, barrel, crate, fence, lathe, crystal, lantern, glyph, finish };
+  return { pen, color, depth, places, flat, glow, dot, put, white, walls, cover, ring, tube, cone, post, box, floor, ball, puff, oak, pine, rock, bush, barrel, crate, fence, lathe, crystal, lantern, glyph, finish };
 }
 export type Scene = ReturnType<typeof scene>;

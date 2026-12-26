@@ -1,6 +1,6 @@
 /** Azar con semilla, calendario, crónica, almacenes y consultas compartidas por todos los sistemas. */
 import type { ChronicleEntry, GameState, Mage, Moon, Season } from '../shared/types.ts';
-import { B, CREATURES, PRODUCTS, SITES, SPELLS } from './data.ts';
+import { B, CREATURES, PRODUCTS, SITES, SPELLS, ORNAMENTS, UPGRADES, type Upgrade } from './data.ts';
 
 // --- Azar (mulberry32; el estado vive en la partida) ---
 export function random(s: { rng: number }): number {
@@ -36,20 +36,25 @@ export const ageOf = (m: Mage, day: number): number => Math.floor((day - m.birth
 // --- Crónica (§23.2) ---
 export function log(s: GameState, weight: ChronicleEntry['weight'], key: string, data: ChronicleEntry['data'] = {}): void {
   s.chronicle.push({ tick: s.tick, key, weight, data });
+  s.tally[key] = (s.tally[key] ?? 0) + 1;
   // Se olvida lo menor y antiguo; los hitos (peso 3) se conservan siempre.
   if (s.chronicle.length > 1200) s.chronicle = s.chronicle.filter((e, i) => e.weight === 3 || i > s.chronicle.length - 800);
 }
 
 // --- Consultas ---
 export const levelOf = (s: GameState, building: string): number => s.buildings[building]?.level ?? 0;
+/** Efecto de la mejora de un edificio, o `none` si no la tiene. */
+export const perk = (s: GameState, building: string, effect: keyof Omit<Upgrade, 'building' | 'mats'>, none = 0): number => { const u = s.buildings[building]?.upgrade; return (u && UPGRADES[u]?.[effect]) || none; };
+/** Encanto: lo que suman los adornos. */
+export const charm = (s: GameState): number => Object.values(s.buildings).reduce((t, b) => t + (b.level && b.ornament ? ORNAMENTS[b.ornament]!.charm : 0), 0);
 /** Nivel efectivo de un hechizo: cada grimorio completo cuenta 1, o la mitad si su estado es menor de 50 (§8.1). */
 export const spell = (s: GameState, id: string): number =>
   s.books.reduce((t, b) => t + (b.spell === id && b.pages >= b.total ? (b.condition < 50 ? 0.5 : 1) : 0), 0);
 export const hasBook = (s: GameState, id: string, level: number): boolean => s.books.some((b) => b.spell === id && b.level === level && b.pages >= b.total);
 export const pocket = (s: GameState, target: string): number =>
   1 + B.capacity.pocket * Object.entries(SPELLS).reduce((t, [id, d]) => t + (d.expands === target ? spell(s, id) : 0), 0);
-export const beds = (s: GameState): number => Math.floor(levelOf(s, 'dormitory') * B.capacity.dormitory * pocket(s, 'dormitory'));
-export const penRoom = (s: GameState): number => Math.floor(levelOf(s, 'pens') * B.capacity.pens * pocket(s, 'pens'));
+export const beds = (s: GameState): number => Math.floor(levelOf(s, 'dormitory') * (B.capacity.dormitory + perk(s, 'dormitory', 'room')) * pocket(s, 'dormitory'));
+export const penRoom = (s: GameState): number => Math.floor(levelOf(s, 'pens') * (B.capacity.pens + perk(s, 'pens', 'room')) * pocket(s, 'pens'));
 /** Sitio total y libre para una criatura: los grifos van a la caballeriza y el resto, al criadero. */
 export const housing = (s: GameState, kind: string): number => (CREATURES[kind]!.stable ? levelOf(s, 'stable') * B.capacity.stable : penRoom(s));
 export const freeRoom = (s: GameState, kind: string): number =>
@@ -74,7 +79,7 @@ export const total = (s: GameState, p: string): number => (s.store[p] ?? []).red
 /** Los materiales tienen límite por producto; granero, cocina y bodega comparten el suyo. */
 export function room(s: GameState, p: string): number {
   const c = B.capacity, kind = PRODUCTS[p]!.store;
-  if (kind === 'materials') return Math.max(0, Math.floor((c.materialsBase + c.materials * levelOf(s, 'warehouse')) * pocket(s, 'materials')) - total(s, p));
+  if (kind === 'materials') return Math.max(0, Math.floor((c.materialsBase + c.materials * levelOf(s, 'warehouse')) * pocket(s, 'materials') * perk(s, 'warehouse', 'stock', 1)) - total(s, p));
   const max = kind === 'kitchen' ? c.kitchen * levelOf(s, 'kitchen')
     : kind === 'granary' ? (c.granaryBase + c.granary * levelOf(s, 'granary')) * pocket(s, 'granary')
     : (c.cellarBase + c.cellar * levelOf(s, 'cellar')) * pocket(s, 'cellar');
@@ -88,7 +93,7 @@ export function add(s: GameState, p: string, qty: number, stars = 0): number {
   if (fit < qty) log(s, 1, 'store.full', { product: p, qty: qty - fit });
   if (fit <= 0) return 0;
   const ready = day + (def.matures ?? 0), food = def.store === 'kitchen' && def.food;
-  const shelf = def.shelf === undefined ? null : Math.round(def.shelf * (food ? 1 + 0.25 * spell(s, 'preservation') : 1));
+  const shelf = def.shelf === undefined ? null : Math.round(def.shelf * (food ? (1 + 0.25 * spell(s, 'preservation')) * perk(s, 'kitchen', 'shelf', 1) : 1));
   const lots = (s.store[p] ??= []), expires = shelf === null ? null : ready + shelf;
   const same = lots.find((l) => l.expires === expires && l.ready === ready && l.stars === stars);
   if (same) same.qty += fit;

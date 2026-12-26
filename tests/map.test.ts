@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FREE, H, PLACES, SIZE, W, draw, type View } from '../src/ui/map/draw.ts';
 import buildings from '../data/buildings.json' with { type: 'json' };
+import ornaments from '../data/ornaments.json' with { type: 'json' };
 import sites from '../data/sites.json' with { type: 'json' };
 
 const free = sites.flatMap((p, i) => ('for' in p ? [] : [i]));
@@ -26,6 +27,15 @@ describe('Plano de la escuela', () => {
     const centre = (at: number) => { const { places } = draw(view(1, { sites: { cellar: at } })), id = PLACES.indexOf('cellar') + 1; let x = 0, y = 0, n = 0; places.forEach((v, i) => { if (v === id) { x += i % W; y += Math.floor(i / W); n++; } }); return [x / n, y / n]; };
     const a = centre(free[0]!), b = centre(free[10]!), p = sites[free[0]!]!, q = sites[free[10]!]!;
     expect(b[0]! - a[0]!).toBeCloseTo(q.x - q.y - p.x + p.y, -1); expect(b[1]! - a[1]!).toBeCloseTo((q.x + q.y - p.x - p.y) / 2, -1);
+  });
+  it('con cualquier adorno y el tejado pintado, todo se sigue pudiendo tocar', () => {
+    const plain = draw(view(2)).rgba;
+    for (const o of Object.keys(ornaments.list)) {
+      const d = draw(view(2, { sites: spread(3), buildings: Object.fromEntries(Object.keys(SIZE).map((id) => [id, { level: 2, works: false, ornament: o, roof: 'a84c36' }])) })), n = sizes(d.places);
+      for (const p of PLACES) expect(n[PLACES.indexOf(p) + 1], `${o}: ${p}`).toBeGreaterThan(250);
+      const one = draw(view(2, { buildings: { ...view(2).buildings, kitchen: { level: 2, works: false, ornament: o } } })).rgba;
+      expect(one.some((v, i) => v !== plain[i]), o).toBe(true);
+    }
   });
   it('es determinista y no deja huecos', () => {
     const a = draw(view(2)), b = draw(view(2));

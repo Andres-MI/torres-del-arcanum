@@ -1,12 +1,12 @@
 /** Ejecución de las tareas de una franja (§6-§10). */
-import type { GameState, Mage, Task } from '../shared/types.ts';
+import type { GameState, Mage, Task, TaskKind } from '../shared/types.ts';
 import { B, CREATURES, CROPS, GATHERING, RECIPES, REGIONS, SEASONS, SPELLS, TASKS } from './data.ts';
-import { SLOTS, add, chance, clamp, dayOf, freeRoom, hasBook, levelOf, log, moonOf, random, seasonOf, spell, take, usable, whole } from './core.ts';
+import { SLOTS, add, chance, clamp, dayOf, freeRoom, hasBook, levelOf, log, moonOf, perk, random, seasonOf, spell, take, usable, whole } from './core.ts';
 import { addCreature, tend } from './herd.ts';
 import { aptitude, bonus, factor, knack } from './persona.ts';
 import { canWork, effort, focusFactor, maxHealth, train } from './mages.ts';
 
-const buildingBonus = (s: GameState, id: string | undefined): number => 1 + B.building.bonus * (Math.max(1, id ? levelOf(s, id) : 1) - 1);
+const buildingBonus = (s: GameState, id: string | undefined): number => (1 + B.building.bonus * (Math.max(1, id ? levelOf(s, id) : 1) - 1)) * (id ? perk(s, id, 'work', 1) : 1);
 
 /** ¿Puede este mago tener esta tarea en su horario? Devuelve el motivo si no. */
 export function taskError(s: GameState, m: Mage, t: Task): string | null {
@@ -31,6 +31,11 @@ export const canCopy = (m: Mage, level: number): boolean => {
   return k.talent >= c.talent[i]! && k.talent + k.dexterity > c.talentDexterity[i]! && k.erudition >= c.erudition[i]!;
 };
 
+/** Cuántos magos caben a la vez en una tarea. */
+export function capOf(s: GameState, kind: TaskKind): number {
+  const def = TASKS[kind], more = def.building ? perk(s, def.building, 'slots') : 0;
+  return def.slots ? def.slots + more : def.perLevel ? (def.perLevel + more) * levelOf(s, def.building!) : Infinity;
+}
 export function runSlot(s: GameState): void {
   const slot = s.tick % SLOTS, day = dayOf(s), busy: Record<string, number> = {};
   const winter = seasonOf(day) === 'winter';
@@ -41,7 +46,7 @@ export function runSlot(s: GameState): void {
   jobs.sort((a, b) => Number(b[1].kind === 'teach') - Number(a[1].kind === 'teach'));
   const teachers = jobs.filter(([, t]) => t.kind === 'teach').slice(0, levelOf(s, 'classroom')).map(([m]) => m);
   for (const [m, t] of jobs) {
-    const def = TASKS[t.kind], cap = def.slots ?? (def.perLevel ? def.perLevel * levelOf(s, def.building!) : Infinity);
+    const def = TASKS[t.kind], cap = capOf(s, t.kind);
     const key = def.building && def.perLevel && def.building !== 'classroom' ? def.building : t.kind;
     if ((busy[key] ?? 0) >= cap) continue;
     const k = knack(m, t.kind, slot, winter, jobs.filter(([o, x]) => o !== m && x.kind === t.kind).map(([o]) => o));
@@ -83,9 +88,9 @@ function produce(s: GameState, m: Mage, t: Task, k: number, product: string): bo
     if (amount <= 1e-6) return false;
     for (const [p, q] of Object.entries(needs)) take(s, p, (amount / r.out) * q);
   }
-  const stars = t.kind === 'distill' ? Math.max(1, Math.min(5, Math.round((m.skills.erudition + m.skills.talent) / 40))) : 0;
+  const stars = t.kind === 'distill' ? Math.max(1, Math.min(5, Math.round((m.skills.erudition + m.skills.talent) / 40) + perk(s, 'laboratory', 'stars'))) : 0;
   const n = whole(s, product, amount);
-  if (n) add(s, product, n, stars);
+  if (n) { add(s, product, n, stars); s.tally[`make.${product}`] = (s.tally[`make.${product}`] ?? 0) + n; }
   return true;
 }
 
@@ -147,7 +152,7 @@ function garden(s: GameState, m: Mage, k: number, arg?: string): boolean {
     if (!p?.crop) return 0;
     if (p.phase === 'harvest') return 4;
     if (p.phase === 'growing') return p.caredToday ? 0 : 3;
-    if (!CROPS[p.crop]!.seasons.includes(season)) return 0;
+    if (!CROPS[p.crop]!.seasons.includes(season) && !perk(s, 'garden', 'allYear')) return 0;
     return p.phase === 'sowing' ? 2 : usable(s, 'seeds') >= g.sowSeeds ? 1 : 0;
   };
   const options = arg === undefined ? s.plots.map((_, i) => i) : [Number(arg)];
@@ -161,7 +166,7 @@ function garden(s: GameState, m: Mage, k: number, arg?: string): boolean {
   else if (p.phase === 'harvest' && p.progress >= g.harvestSlots) {
     const oxen = s.creatures.filter((c) => c.kind === 'stoneOx' && day - c.born >= CREATURES.stoneOx!.adult).length;
     const care = p.days ? p.cared / p.days : 1;
-    const qty = Math.round(crop.yield * (0.5 + 0.5 * care) * (1 + 0.15 * spell(s, 'growth') + p.bonus + g.oxBonus * Math.min(g.oxMax, oxen)));
+    const qty = Math.round(crop.yield * (0.5 + 0.5 * care) * (1 + 0.15 * spell(s, 'growth') + p.bonus + perk(s, 'garden', 'yield') + g.oxBonus * Math.min(g.oxMax, oxen)));
     const seeds = Math.round(qty * (crop.seedShare ?? 0));
     if (seeds) add(s, 'seeds', seeds);
     const kept = add(s, p.crop!, qty - seeds);

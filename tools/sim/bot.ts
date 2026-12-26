@@ -6,7 +6,7 @@ import { canCopy, mustTravel } from '../../src/engine/tasks.ts';
 import { packFor, travelError } from '../../src/engine/travel.ts';
 import { canStand, holders, isMaster, offersOf } from '../../src/engine/world.ts';
 import { dietOf } from '../../src/engine/daily.ts';
-import { CREATURES, PRODUCTS, SPECIALTIES, SPELLS } from '../../src/engine/data.ts';
+import { CREATURES, PRODUCTS, SPECIALTIES, SPELLS, UPGRADES } from '../../src/engine/data.ts';
 
 const MED: Task = { kind: 'meditate' };
 const PLAN = ['library', 'granary', 'infirmary', 'warehouse', 'mill', 'workshop', 'mausoleum', 'hearth', 'laboratory', 'cellar', 'garden', 'meditationHall', 'library', 'dormitory', 'stoneGarden', 'runeForge', 'observatory', 'pens', 'summoningCircle', 'necroTower', 'apprenticeHall', 'classroom', 'weavery', 'council', 'guesthouse', 'stable'];
@@ -95,6 +95,13 @@ export function play(s: GameState): void {
   for (const p of ['healthPotion', 'rune', 'crystal']) { const q = Math.floor(usable(s, p)) - (p === 'crystal' ? 150 : 2); if (q > 0) did({ type: 'sell', product: p, qty: q }); }
   for (const p of ['wood', 'stone', 'fish']) { const q = Math.floor(usable(s, p)) - (s.gold < 1200 ? 0 : busy ? 300 : 900); if (q > 0) did({ type: 'sell', product: p, qty: q }); }
   if (s.guards) did({ type: 'dismissGuards' });
+  // Con oro de sobra, mejoras y adornos.
+  if (!busy && s.gold > 14000 + 250 * s.mages.length) {
+    const id = Object.keys(UPGRADES).find((u) => { const at = s.buildings[UPGRADES[u]!.building]!; return at.level > 0 && !at.upgrade; });
+    if (id) { const u = UPGRADES[id]!; for (const [p, q] of Object.entries(u.mats)) { const n = Math.ceil(q - usable(s, p)); if (n > 0) did({ type: 'buy', product: p, qty: n }); } did({ type: 'improve', building: u.building, upgrade: id }); }
+    const plain = Object.keys(s.buildings).find((b) => levelOf(s, b) && b !== 'garden' && !s.buildings[b]!.ornament);
+    if (plain) did({ type: 'adorn', building: plain, ornament: 'banners' });
+  }
   if (!busy) for (const id of PLAN) {
     const lvl = levelOf(s, id), seen = PLAN.slice(0, PLAN.indexOf(id) + 1).length;
     if (lvl >= (['garden', 'meditationHall', 'dormitory', 'stoneGarden', 'library'].includes(id) ? 2 : 1) || !seen) continue;

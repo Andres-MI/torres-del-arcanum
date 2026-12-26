@@ -13,6 +13,8 @@ import regions from '../../data/regions.json' with { type: 'json' };
 import sites from '../../data/sites.json' with { type: 'json' };
 import traits from '../../data/traits.json' with { type: 'json' };
 import pasts from '../../data/pasts.json' with { type: 'json' };
+import upgrades from '../../data/upgrades.json' with { type: 'json' };
+import ornaments from '../../data/ornaments.json' with { type: 'json' };
 import looks from '../../data/appearance.json' with { type: 'json' };
 import type { Moon, Season, Sex, Skill, Specialty, TaskKind } from '../shared/types.ts';
 
@@ -32,6 +34,12 @@ export type Trait = { slot?: number[]; skill?: Partial<Record<Skill, number>>; t
 export const TRAITS = traits as Dict<Trait>;
 /** Oficios de antes de llegar y la habilidad que dejaron. */
 export const PASTS = pasts as Dict<Skill>;
+/** Efectos de una mejora: `slots` y `room` van por nivel del edificio (`slots`, uno fijo en la enfermería); `work`, `shelf`, `ill`, `sick`, `meditate`, `stock` y `sell` multiplican; el resto suma. */
+export type Upgrade = { building: string; gold: number; days: number; mats: Dict<number>; slots?: number; work?: number; room?: number; recover?: number; shelf?: number; stars?: number; yield?: number; allYear?: number; ill?: number; sick?: number; meditate?: number; calm?: number; diet?: number; study?: number; stock?: number; sell?: number };
+export const UPGRADES = upgrades as Dict<Upgrade>;
+/** Adornos: precio, prestigio que piden, encanto y si necesitan tejado. */
+export const ORNAMENTS = ornaments.list as Dict<{ gold: number; prestige: number; charm: number; roof?: boolean }>;
+export const ROOFS = { colors: ornaments.roofs as Dict<string>, gold: ornaments.roofGold, bare: ornaments.bare };
 export const SPECIALTIES = specialties as Record<Specialty, { building: string; needs: Partial<Record<Skill, number>> }>;
 export const LOOKS = looks as { figures: Dict<{ stage: 'recruit' | 'settled' | 'archmage'; sex: Sex | 'any'; minAge?: number; maxAge?: number; skill?: Skill }>; cloth: Dict<string[]>; hair: Dict<string[]>; skin: Dict<string[]> };
 export const REGIONS = regions as Dict<{ script: string; near: string[]; cheap: string[]; cold: number; /** Grimorios cuyo nivel III hay en esta región. */ thirds: string[] }>;

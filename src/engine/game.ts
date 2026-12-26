@@ -11,7 +11,9 @@ import { addCreature, worth } from './herd.ts';
 import { updateScore } from './score.ts';
 import { depart, travelError } from './travel.ts';
 import { PLAYER, buyPrice, canStand, hide, createWorld, dealt, letterCost, letterDays, mood, offersOf, rivalOf, sellPrice, taxOf, vacate } from './world.ts';
-export { buyPrice, sellPrice };
+import { adorn, bookFor, buildCost, improve, needsSite, paint } from './build.ts';
+import { checkGoals, openGoals, swapGoal } from './goals.ts';
+export { bookFor, buildCost, buyPrice, needsSite, sellPrice };
 
 export type NewGame = { school: string; seed: number; orientation: Orientation; region?: string };
 
@@ -21,7 +23,6 @@ function place(s: GameState, id: string, site?: number): void {
   const own = SITES.findIndex((p) => p.for === id), at = own >= 0 ? own : site ?? freeSites(s)[0];
   if (at !== undefined) s.sites[id] = at;
 }
-export const needsSite = (s: GameState, id: string): boolean => id !== 'garden' && s.sites[id] === undefined;
 export function newGame({ school, seed, orientation, region = 'castile-aragon' }: NewGame): GameState {
   const s: GameState = {
     version: 1, seed, rng: seed | 0, tick: 0, nextId: 1, school, region, orientation, gold: B.start.gold,
@@ -29,7 +30,7 @@ export function newGame({ school, seed, orientation, region = 'castile-aragon' }
     forest: 100, villagers: 0, tithePenaltyUntil: 0, guards: B.guards.count,
     event: null, lastEventDay: 0, lastVillageDay: 0, lastRecruitDay: 0, recruitBlockedUntil: 0, successionBy: null,
     sites: {}, rivals: [], offices: {}, letters: [], fair: null, glut: {}, candidate: false, ballot: null, lastApprenticeDay: 0,
-    score: 0, schoolLevel: 1, chronicle: [],
+    score: 0, schoolLevel: 1, chronicle: [], goals: [], recentGoals: [], goalSwaps: [], prestige: 0, tally: {},
   };
   const build = (id: string, level = 1) => { s.buildings[id] = { level, condition: 100, work: null }; if (level) place(s, id); };
   for (const id in BUILDINGS) build(id, BUILDINGS[id]!.initial ? 1 : 0);
@@ -61,6 +62,7 @@ export function newGame({ school, seed, orientation, region = 'castile-aragon' }
   }
   createWorld(s);
   updateScore(s);
+  openGoals(s);
   log(s, 3, 'school.founded', { school });
   return s;
 }
@@ -76,12 +78,6 @@ export function advance(s: GameState, ticks: number): void {
 /** Franjas pendientes entre la última simulación y ahora (en milisegundos reales). */
 export const pendingTicks = (lastRealMs: number, nowMs: number): number => Math.max(0, Math.floor((nowMs - lastRealMs) / (30 * 60 * 1000)));
 
-export function buildCost(id: string, level: number): Record<'gold' | 'wood' | 'stone' | 'iron' | 'crystal', number> {
-  const c = BUILDINGS[id]!.cost.map((v) => Math.round(v * B.building.costGrowth ** (level - 1)));
-  return { gold: c[0]!, wood: c[1]!, stone: c[2]!, iron: c[3]!, crystal: c[4]! };
-}
-/** Nivel de Arquitectura arcana que pide una obra; los edificios avanzados piden uno más. */
-export const bookFor = (id: string, to: number): number => Math.min(2, to - 1 + (BUILDINGS[id]!.advanced ? 1 : 0));
 /** Motivo por el que no puede estudiar una especialidad, o null. */
 export function studyError(s: GameState, m: Mage, k: Specialty): string | null {
   const def = SPECIALTIES[k];
@@ -105,6 +101,8 @@ export function upgrade(s: GameState): GameState {
   }
   s.originals ??= [];
   if (s.rivals.some((r) => !r.treasure)) hide(s);
+  s.tally ??= {}; s.prestige ??= 0; s.goalSwaps ??= []; s.recentGoals ??= [];
+  if (!s.goals) { s.goals = []; openGoals(s); }
   // Las criaturas de antes no tenían edad de morir: ninguna empieza pasada la mitad de su vida.
   for (const c of s.creatures) if (c.life === undefined) { const life = CREATURES[c.kind]!.life; Object.assign(c, { health: 100, care: 0.5, touch: 0, life, worn: Math.min(day - c.born, life / 2) }); }
   return s;
@@ -114,6 +112,7 @@ const creatureFor = (s: GameState, id: number) => s.creatures.find((c) => c.id =
 /** Aplica una orden. Si falla, la partida no cambia. */
 export function apply(s: GameState, c: Command): CommandResult {
   const error = run(s, c);
+  if (!error) checkGoals(s);
   return error ? { ok: false, error } : { ok: true };
 }
 function run(s: GameState, c: Command): string | null {
@@ -262,9 +261,13 @@ function run(s: GameState, c: Command): string | null {
         if (!take(s, c.product, c.qty)) return 'not-enough';
         s.gold += Math.floor(o.price * c.qty); r.stock[c.product]! += c.qty;
       }
-      dealt(s, r, B.world.tradeAttitude);
+      dealt(s, r, B.world.tradeAttitude); s.tally.trade = (s.tally.trade ?? 0) + 1;
       return null;
     }
+    case 'improve': return improve(s, c.building, c.upgrade);
+    case 'adorn': return adorn(s, c.building, c.ornament);
+    case 'paint': return paint(s, c.building, c.roof);
+    case 'swapGoal': return swapGoal(s, c.term);
     case 'stand': {
       if (s.offices[s.region]!.holder === PLAYER) return 'bad-argument';
       if (c.candidate && !canStand(s)) return 'not-candidate';

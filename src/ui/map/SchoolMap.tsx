@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { GameState, Mage } from '../../shared/types.ts';
 import { dayOf, freeSites, seasonOf } from '../../engine/core.ts';
-import { LOOKS, SITES } from '../../engine/data.ts';
+import { LOOKS, ROOFS, SITES } from '../../engine/data.ts';
 import { BUILDING, OUTSIDE } from '../es.ts';
 import { FREE, H, PLACES, W, draw, lotAt, project, type Place, type View } from './draw.ts';
 
@@ -22,7 +22,7 @@ export function SchoolMap({ s, at, onOpen, placing }: { s: GameState; at: Partia
   const ref = useRef<HTMLCanvasElement>(null), frame = useRef<HTMLDivElement>(null), [hover, setHover] = useState<Hit | null>(null), [names, setNames] = useState(false), [whole, setWhole] = useState(false), places = useRef<Uint8Array | null>(null);
   const view: View = {
     slot: s.tick % 4, season: seasonOf(dayOf(s)),
-    buildings: Object.fromEntries(Object.entries(s.buildings).map(([id, b]) => [id, { level: b.level, works: !!b.work }])),
+    buildings: Object.fromEntries(Object.entries(s.buildings).map(([id, b]) => [id, { level: b.level, works: !!b.work, ...(b.ornament && { ornament: b.ornament }), ...(b.roof && { roof: ROOFS.colors[b.roof]! }) }])),
     sites: s.sites,
     plots: s.plots.map((p) => (p.phase === 'harvest' ? 'ripe' : p.phase === 'growing' ? p.crop! : '')),
     graves: Math.min(9, s.graves.length),

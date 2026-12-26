@@ -1,6 +1,6 @@
 /** Puntos y nivel de escuela (§15). */
 import type { GameState } from '../shared/types.ts';
-import { B, BUILDINGS, CREATURES, PRODUCTS } from './data.ts';
+import { B, BUILDINGS, CREATURES, ORNAMENTS, PRODUCTS, UPGRADES } from './data.ts';
 import { dayOf, log, total } from './core.ts';
 
 export const goldSpent = (id: string, level: number): number => {
@@ -15,7 +15,8 @@ export function computeScore(s: GameState): number {
   for (const b of s.books) if (b.pages >= b.total) t += b.total * c.page * b.level * c.functional * (b.condition / 100);
   for (const m of s.mages) t += Object.values(m.skills).reduce((a, b) => a + b, 0) * c.skill + (m.enlightened ? c.enlightened : 0);
   t += s.graves.filter((g) => g.enlightened).length * c.enlightened;
-  for (const id in s.buildings) t += goldSpent(id, s.buildings[id]!.level) * c.buildingGold;
+  for (const id in s.buildings) { const b = s.buildings[id]!; t += (goldSpent(id, b.level) + (b.level && b.upgrade ? UPGRADES[b.upgrade]!.gold : 0) + (b.level && b.ornament ? ORNAMENTS[b.ornament]!.gold : 0)) * c.buildingGold; }
+  t += s.prestige * c.prestige;
   for (const k of s.creatures) if (day - k.born >= CREATURES[k.kind]!.adult) t += CREATURES[k.kind]!.price * c.creature;
   for (const p in s.store) if (PRODUCTS[p]!.crafted) t += total(s, p) * PRODUCTS[p]!.price * c.crafted;
   for (const id in s.offices) if (s.offices[id]!.holder === 0) t += c.magister;

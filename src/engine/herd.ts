@@ -1,7 +1,7 @@
 /** Vida de las criaturas: comida, cuidados, enfermedad, vejez y crías (§9). */
 import type { Creature, GameState, Mage, Sex } from '../shared/types.ts';
 import { B, CREATURES, REGIONS } from './data.ts';
-import { SLOTS, add, chance, clamp, dayOf, freeRoom, housing, int, log, random, seasonOf, take, usable } from './core.ts';
+import { SLOTS, add, chance, clamp, dayOf, freeRoom, housing, int, log, perk, random, seasonOf, take, usable } from './core.ts';
 import { focusFactor, healthFactor, skillFactor } from './mages.ts';
 
 export function addCreature(s: GameState, kind: string, sex: Sex, born: number, more: Partial<Creature> = {}): Creature {
@@ -61,7 +61,7 @@ export function closeHerd(s: GameState): void {
     else if (c.hungry > 0) c.health -= b.hungerLoss;
     else c.health = Math.min(100, c.health + b.recover);
     if (c.health <= 0) { gone('creature.death.illness'); continue; }
-    if (c.ill === undefined && chance(s, (b.ill * winter * (full[where] ? b.crowdIll : 1) * (isOld(c) ? 2 : 1) + (sick[where] ? b.contagion : 0)) * (b.careWorst - (b.careWorst - b.careBest) * c.care))) { c.ill = 0; note('creature.ill', c); }
+    if (c.ill === undefined && chance(s, perk(s, 'pens', 'ill', 1) * (b.ill * winter * (full[where] ? b.crowdIll : 1) * (isOld(c) ? 2 : 1) + (sick[where] ? b.contagion : 0)) * (b.careWorst - (b.careWorst - b.careBest) * c.care))) { c.ill = 0; note('creature.ill', c); }
     const well = c.fedToday && c.ill === undefined, age = day - c.born;
     c.fedToday = false;
     if (!adult || !well) continue;

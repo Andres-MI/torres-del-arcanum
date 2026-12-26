@@ -54,7 +54,9 @@ export type Mage = {
   fasting?: number;
 };
 export type Lot = { qty: number; made: number; ready: number; expires: number | null; stars: number };
-export type Building = { level: number; condition: number; work: { to: number; daysLeft: number } | null };
+export type Building = { level: number; condition: number; work: { to: number; daysLeft: number; /** Obra de mejora: no sube de nivel. */ upgrade?: string } | null; upgrade?: string; ornament?: string; /** Color del tejado, si se ha pintado. */ roof?: string };
+/** Meta del tablero. `from`: lo que ya llevaba la cuenta al proponerla; `day`: cuándo se propuso. */
+export type Goal = { id: string; arg?: string; target: number; from: number; day: number; prize?: { product: string; qty: number } };
 export type Plot = { crop: string | null; phase: 'empty' | 'sowing' | 'growing' | 'harvest'; progress: number; days: number; cared: number; caredToday: boolean; bonus: number };
 export type Creature = { id: number; kind: string; sex: Sex; born: number; hungry: number; lastBirth: number; fedToday: boolean;
   /** Salud (0-100) y días enferma. */
@@ -89,6 +91,10 @@ export type GameState = {
   candidate: boolean; ballot: number | null; lastApprenticeDay: number;
   score: number; schoolLevel: number;
   chronicle: ChronicleEntry[];
+  /** Metas a corto, medio y largo plazo; últimas propuestas, y día del último cambio de cada plazo. */
+  goals: Goal[]; recentGoals: string[]; goalSwaps: number[]; prestige: number;
+  /** Veces que ha pasado cada cosa y cantidades fabricadas (make.*). */
+  tally: Record<string, number>;
 };
 
 export type Command =
@@ -109,5 +115,9 @@ export type Command =
   | { type: 'trade'; rival: number; product: string; side: 'buy' | 'sell'; qty: number }
   | { type: 'stand'; candidate: boolean }
   | { type: 'vote' | 'grant'; rival: number }
-  | { type: 'setTax'; tax: number };
+  | { type: 'setTax'; tax: number }
+  | { type: 'improve'; building: string; upgrade: string }
+  | { type: 'adorn'; building: string; ornament: string | null }
+  | { type: 'paint'; building: string; roof: string | null }
+  | { type: 'swapGoal'; term: number };
 export type CommandResult = { ok: true } | { ok: false; error: string };

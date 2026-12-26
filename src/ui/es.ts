@@ -41,7 +41,7 @@ export const EVENT: Record<string, { title: string; text: string; options: strin
   bookseller: { title: 'Un librero de paso', text: 'Trae un original de {spell} III envuelto en una manta de caballo. Preguntado por el dueño anterior, cambia de tema.', options: ['Comprarlo (1500 de oro)', 'Dejarlo ir'] },
   chest: { title: 'Un baúl en la cripta', text: 'Al mover una lápida ha aparecido un baúl con el sello de {spell}. Lleva un aviso en la tapa que nadie sabe leer.', options: ['Que lo abra {name}', 'No tocarlo'] },
 };
-export const ERROR: Record<string, string> = { 'cannot-afford': 'No hay oro o materiales suficientes.', 'no-room': 'No cabe en el almacén.', 'needs-architecture-1': 'Hace falta el grimorio Arquitectura arcana I.', 'needs-architecture-2': 'Hace falta el grimorio Arquitectura arcana II.', 'max-level': 'Ya está al nivel máximo.', 'already-building': 'Ya hay una obra en marcha.', 'missing-building': 'Falta el edificio.', 'needs-specialist': 'Ahí solo trabaja un especialista.', 'already-specialist': 'Ya tiene una especialidad.', 'low-skill': 'Todavía no tiene habilidad suficiente.', 'not-for-apprentices': 'Los aprendices no pueden hacer eso.', 'archmage-only': 'Solo dirige el Archimago.', 'archmage-cannot-copy': 'El Archimago no copia.', 'not-enough': 'No hay suficiente.', 'no-pen-room': 'No hay sitio para más criaturas.', 'needs-site': 'Elige una parcela en el plano.', 'site-taken': 'Esa parcela ya está ocupada.', away: 'Está de viaje.', 'only-mages-travel': 'Solo viajan los magos.', ill: 'Está enfermo.', 'no-griffin': 'No hay ningún grifo libre.', 'no-permit': 'Falta el permiso de esa escuela.', 'needs-friends': 'Para un nivel IV piden una amistad de 70.', 'have-book': 'Ese grimorio ya está en la biblioteca.', 'already-copying': 'Ya hay alguien copiándolo.', 'needs-previous': 'Primero hace falta el nivel anterior.', 'letter-pending': 'Ya hay una carta de camino.', 'have-permit': 'El permiso sigue en vigor.', 'no-election': 'Ahora no hay elecciones, o no te presentas.', 'not-candidate': 'Solo se presentan las escuelas con más puntos.', 'not-magister': 'No tienes el cargo.', 'empty-treasury': 'No hay bastante en las arcas.', 'plot-busy': 'El bancal está ocupado.', 'bad-argument': 'Esa orden no es válida.' };
+export const ERROR: Record<string, string> = { 'cannot-afford': 'No hay oro o materiales suficientes.', 'no-room': 'No cabe en el almacén.', 'needs-architecture-1': 'Hace falta el grimorio Arquitectura arcana I.', 'needs-architecture-2': 'Hace falta el grimorio Arquitectura arcana II.', 'max-level': 'Ya está al nivel máximo.', 'already-building': 'Ya hay una obra en marcha.', 'missing-building': 'Falta el edificio.', 'needs-specialist': 'Ahí solo trabaja un especialista.', 'already-specialist': 'Ya tiene una especialidad.', 'low-skill': 'Todavía no tiene habilidad suficiente.', 'not-for-apprentices': 'Los aprendices no pueden hacer eso.', 'archmage-only': 'Solo dirige el Archimago.', 'archmage-cannot-copy': 'El Archimago no copia.', 'not-enough': 'No hay suficiente.', 'no-pen-room': 'No hay sitio para más criaturas.', 'needs-site': 'Elige una parcela en el plano.', 'site-taken': 'Esa parcela ya está ocupada.', away: 'Está de viaje.', 'only-mages-travel': 'Solo viajan los magos.', ill: 'Está enfermo.', 'no-griffin': 'No hay ningún grifo libre.', 'no-permit': 'Falta el permiso de esa escuela.', 'needs-friends': 'Para un nivel IV piden una amistad de 70.', 'have-book': 'Ese grimorio ya está en la biblioteca.', 'already-copying': 'Ya hay alguien copiándolo.', 'needs-previous': 'Primero hace falta el nivel anterior.', 'letter-pending': 'Ya hay una carta de camino.', 'have-permit': 'El permiso sigue en vigor.', 'no-election': 'Ahora no hay elecciones, o no te presentas.', 'not-candidate': 'Solo se presentan las escuelas con más puntos.', 'not-magister': 'No tienes el cargo.', 'empty-treasury': 'No hay bastante en las arcas.', 'plot-busy': 'El bancal está ocupado.', 'have-upgrade': 'Eso ya está puesto.', 'low-prestige': 'La escuela todavía no tiene prestigio para eso.', 'swap-later': 'Esa meta se cambió hace poco.', 'bad-argument': 'Esa orden no es válida.' };
 
 /** Pasado de cada mago: lo que cuenta al llegar. */
 export const ORIGIN: Record<string, string> = {
@@ -118,6 +118,7 @@ const LINES: Record<string, string[]> = {
   'garden.ready': ['Listo para cosechar: {product}.'], 'garden.harvest': ['Cosecha recogida: {qty} de {product}.'],
   'creature.born': ['Nacen crías en el criadero ({qty}): {kind}.'], 'creature.starved': ['Muertes por hambre en el criadero ({qty}): {kind}. Nadie les llevó de comer.'], 'creature.ill': ['Enferman criaturas ({qty}): {kind}.'], 'creature.cured': ['{name} cura a una criatura: {kind}.'], 'creature.death.illness': ['Muertes por enfermedad en el criadero ({qty}): {kind}.'], 'creature.death.age': ['Muertes de vejez en el criadero ({qty}): {kind}.'],
   'book.done': ['{name} termina de copiar {spell} {level}. Mañana escribirá con la izquierda.', '{name} pone la última línea de {spell} {level}.', 'Ya está copiado {spell} {level}. {name} ha pedido el día libre.'], 'book.lost': ['{spell} {level} se ha deshecho en el estante. Llevaba años sin restaurar.'],
+  'building.improved': ['Obra terminada en {building}: {upgrade}.'], 'building.adorned': ['Adorno nuevo en {building}: {ornament}.'],
   'building.done': ['Obra terminada: {building}, nivel {level}.'], 'building.lost': ['{building} baja al nivel {level} por falta de cuidados.'], 'upkeep.unpaid': ['Este mes no hubo oro para el mantenimiento ({gold}).'],
   'apprentice.arrived': ['{name} entra de aprendiz. Su familia se despidió desde el carro, sin pararlo.', '{name} empieza de aprendiz y ya ha roto una jarra.', 'Han dejado a {name} en la puerta con una carta de recomendación escrita por su madre.'],
   'trip.out.visit': ['{name} sale de visita a {rival} con un queso para quedar bien.'], 'trip.out.copy': ['{name} parte hacia {rival} con pergamino para semanas.'], 'trip.visit': ['{name} visita {rival}. Le han enseñado los establos dos veces.', '{name} ha comido en {rival}. Dice que allí el pan es mejor.'], 'trip.back': ['{name} ha vuelto del viaje.', '{name} ha vuelto y tiene anécdotas.'], 'trip.exam.yes': ['{name} aprueba el examen de {rival} y empieza a copiar {spell} {level}.'], 'trip.exam.no': ['{name} suspende el examen de {rival} y se vuelve sin {spell} {level}. Según {name}, preguntaron cosas que no entraban.'], 'trip.partial': ['{name} vuelve con {pages} páginas de {spell} {level}. El resto se perdió por el camino.'], 'trip.bandits': ['Unos bandidos han parado a {name} y se han llevado el pergamino. No sabían leer.', 'A {name} le han robado en el camino. Le dejaron las botas porque no eran del número.'],
@@ -138,6 +139,57 @@ const DECIDED: Record<string, string> = {
   'bookseller.buy': 'Se compra el original por 1500 de oro, manta incluida.', 'bookseller.refuse': 'Se marcha con la manta y el libro.', 'chest.leave': 'Se vuelve a poner la lápida en su sitio.',
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+const low = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+/** Nombre y qué hace. */
+export const UPGRADE: Record<string, [string, string]> = {
+  doubleDesks: ['Atriles dobles', 'Un puesto más por nivel para copiar o restaurar. Los copistas comparten vela y, por desgracia, tos.'], newGlass: ['Vidrieras nuevas', 'Entra más luz y se copia un 20 % más rápido.'],
+  bunks: ['Literas', 'Tres camas más por nivel. La de arriba se sortea.'], woolBeds: ['Colchones de lana', 'Todos recuperan 1 punto más de salud cada noche.'],
+  bigOven: ['Horno grande', 'Se cocina un 30 % más.'], coldLarder: ['Despensa fría', 'La comida cocinada aguanta un 50 % más antes de estropearse.'],
+  twinStill: ['Segundo alambique', 'Un destilador más por nivel.'], silkFilter: ['Filtro de seda', 'Las pociones salen con una estrella más, hasta cinco.'],
+  ditch: ['Acequia', 'Un 15 % más en cada cosecha.'], greenhouse: ['Invernadero', 'Se puede sembrar y cosechar todo el año, también en invierno.'],
+  cleanStraw: ['Paja limpia a diario', 'Las criaturas enferman la mitad.'], loft: ['Altillo', 'Sitio para ocho criaturas más por nivel.'],
+  secondHealer: ['Segunda camilla', 'Pueden sanar dos magos a la vez.'], pharmacy: ['Botica', 'Los enfermos pierden la mitad de salud cada día.'],
+  longBench: ['Banco largo', 'Un artesano más por nivel.'], goodTools: ['Herramientas de Milán', 'Se fabrica un 30 % más. Están contadas y el herrero lo sabe.'],
+  cushions: ['Cojines', 'Quien medita gana un 10 % más de maná.'], hourglass: ['Reloj de cristal', 'Toda la escuela recupera un poco más de maná cada día, medite o no.'],
+  twoPots: ['Dos calderos', 'Cualquier comida sienta bien: deja de importar qué plato le toca a cada tarea.'], readings: ['Lecturas en la cena', 'Todos ganan algo de Erudición cada noche. Hablar con la boca llena sigue prohibido.'],
+  secondStone: ['Segunda muela', 'Un molinero más por nivel.'], sieve: ['Cedazo fino', 'Se muele un 30 % más.'],
+  shelves: ['Estanterías', 'Caben un 40 % más de materiales.'], scales: ['Balanza buena', 'Se vende un 4 % más caro. Los mercaderes han pedido ver la balanza.'],
+};
+export const ORNAMENT: Record<string, string> = { lanterns: 'Faroles', roses: 'Rosales', banners: 'Estandartes', cypress: 'Cipreses', ivy: 'Hiedra', vane: 'Veleta dorada', statues: 'Grifos de piedra', garland: 'Guirnalda de luces', runes: 'Runas flotantes' };
+export const ROOF: Record<string, string> = { slate: 'Azul pizarra', red: 'Rojo teja', plum: 'Ciruela', teal: 'Verde agua', moss: 'Verde musgo', gold: 'Ocre' };
+type GoalLike = { target: number; goal?: string | number; id?: string; arg?: string | number };
+/** Una meta en palabras. Sirve para el tablero y para la crónica. */
+export const goalText = (g: GoalLike): string => {
+  const n = g.target, a = String(g.arg ?? ''), many = (one: string, more: string) => (n === 1 ? one : `${n} ${more}`), [spell, level] = a.split(':');
+  switch (g.goal ?? g.id) {
+    case 'tasks': return 'Dar tarea a todos los magos';
+    case 'make': return `Producir en casa ${n} de ${PRODUCT[a]!.toLowerCase()}`;
+    case 'harvest': return `Cosechar ${many('un bancal', 'bancales')} del huerto`;
+    case 'pantry': return `Tener comida para ${n} días`;
+    case 'mana': return `Subir el maná medio a ${n}`;
+    case 'healthy': return 'Curar a todos los enfermos';
+    case 'visit': return 'Enviar a alguien de visita a otra escuela';
+    case 'trade': return `Cerrar ${n} tratos con otras escuelas`;
+    case 'build': case 'wonder': return `Construir: ${BUILDING[a]![0]}`;
+    case 'raise': return `Llevar al nivel ${n}: ${BUILDING[a]![0]}`;
+    case 'copy': return `Tener el grimorio ${SPELL[spell!]} ${ROMAN[Number(level)]}`;
+    case 'herd': return `Reunir ${n} criaturas adultas: ${CREATURE[a]!.toLowerCase()}`;
+    case 'friend': return `Llegar a ${n} de amistad con una escuela de la región`;
+    case 'skill': return `Que alguien llegue a ${n} en ${SKILL[a as keyof typeof SKILL]}`;
+    case 'improve': return `Tener ${many('un edificio con mejora', 'edificios con mejora')}`;
+    case 'adorn': return `Tener ${many('un edificio adornado', 'edificios adornados')}`;
+    case 'level': return `Subir la escuela al nivel ${n}`;
+    case 'magister': return 'Ganar las elecciones a Magíster de la región';
+    case 'enlighten': return 'Que un mago alcance la iluminación';
+    case 'people': return `Ser ${n} en la escuela`;
+    case 'books': return `Reunir ${n} grimorios`;
+    case 'rare': return `Tener ${many(`un grimorio de nivel ${ROMAN[Number(a)]}`, `grimorios de nivel ${ROMAN[Number(a)]}`)}`;
+    default: return 'Cumplir la meta';
+  }
+};
+export const TERM = ['Para estos días', 'Para esta temporada', 'Para este año'];
+export const prizeText = (product: string, qty: number) => `${PRODUCT[product]!.toLowerCase()} (${qty})`;
+const gain = (n: number) => `Da ${n} de prestigio`;
 export function line(e: ChronicleEntry): string {
   const [head, kind, option, failed] = e.key.split('.') as [string, string, string?, string?];
   const d: Record<string, string | number> = { ...e.data };
@@ -148,6 +200,9 @@ export function line(e: ChronicleEntry): string {
   if (d.kind) d.kind = CREATURE[d.kind]!;
   if (d.spell) { d.spell = SPELL[d.spell]!; d.level = ROMAN[Number(d.level)]!; }
   if (d.skill) d.skill = APT[d.skill]!;
+  if (d.upgrade) d.upgrade = low(UPGRADE[d.upgrade]![0]);
+  if (d.ornament) d.ornament = low(ORNAMENT[d.ornament]!);
+  if (d.goal) { const { prize, qty } = e.data; d.goal = low(goalText(e.data as { target: number })).replace(/\.$/, ''); return `Meta cumplida: ${d.goal}. ${gain(Number(e.data.prestige))}${prize ? ` y ${prizeText(String(prize), Number(qty))}` : ''}.`; }
   const fill = (t: string) => t.replace(/\{(\w+)\}/g, (_, k: string) => String(d[k] ?? 'Alguien'));
   if (head === 'event') {
     const ev = EVENT[kind]!;

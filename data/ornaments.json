@@ -1,0 +1,16 @@
+{
+  "list": {
+    "lanterns": { "gold": 400,   "prestige": 0,   "charm": 2 },
+    "roses":    { "gold": 400,   "prestige": 0,   "charm": 2 },
+    "banners":  { "gold": 900,   "prestige": 8,   "charm": 3 },
+    "cypress":  { "gold": 900,   "prestige": 8,   "charm": 3 },
+    "ivy":      { "gold": 700,   "prestige": 20,  "charm": 3, "roof": true },
+    "vane":     { "gold": 3000,  "prestige": 40,  "charm": 5, "roof": true },
+    "statues":  { "gold": 6000,  "prestige": 70,  "charm": 6 },
+    "garland":  { "gold": 8000,  "prestige": 110, "charm": 7 },
+    "runes":    { "gold": 15000, "prestige": 180, "charm": 10 }
+  },
+  "roofs": { "slate": "4f6d8a", "red": "a84c36", "plum": "64506f", "teal": "3f7f78", "moss": "64804a", "gold": "b98a34" },
+  "roofGold": 300,
+  "bare": ["stoneGarden", "summoningCircle", "cellar", "laboratory", "observatory", "pens", "garden"]
+}

@@ -1,12 +1,12 @@
 /** Plano del enclave: un peñasco sobre un valle con niebla. Función pura: el mismo estado da siempre el mismo dibujo. */
 import { SITES } from '../../engine/data.ts';
-import { H, LAMP, OX, OY, W, brick, mix, mul, noise, patch, planks, project, rubble, scene, stone, thatch, tiles, timber, type Tex } from './iso.ts';
+import { H, LAMP, OX, OY, W, brick, mix, mul, noise, patch, planks, project, rubble, scene, stone, thatch as straw, tiles as slates, timber, type Tex } from './iso.ts';
 export { H, W, project };
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export type View = {
   slot: number; season: Season;
-  buildings: Record<string, { level: number; works: boolean }>;
+  buildings: Record<string, { level: number; works: boolean; /** Adorno y color del tejado (RRGGBB). */ ornament?: string; roof?: string }>;
   /** Parcela de cada edificio construido o en obras. */
   sites: Record<string, number>;
   plots: string[]; graves: number;
@@ -119,6 +119,9 @@ export function draw(v: View): { rgba: Uint8ClampedArray<ArrayBuffer>; places: U
   /** Anexo de una planta, para que los edificios crezcan también a lo ancho. */
   const wing = (x: number, y: number, w: number, d: number, h: number, tex: Tex, roof: Tex, on: boolean, turn = false) => { const l = { x, y, w, d, h }; house(l, h, gable(l, h, 0.8, turn), wall(tex, w, d, h, on, 'rect', 11, -1), roof, 2); };
 
+  /** Color elegido para el tejado que se está dibujando; un tejado pintado es siempre de teja. El heno no se pinta. */
+  let paint: number | null = null;
+  const tiles = (c: number, m = 0): Tex => slates(paint ?? c, m), thatch = (c: number, m = 0): Tex => (paint === null || c === 0xd8b050 ? straw(c, m) : slates(mul(paint, c === STRAW ? 1 : 0.94), m / 2));
   type Make = (l: Lot, n: number, on: boolean) => void;
   const MAKE: Record<string, Make> = {
     tower: (l, n, on) => {
@@ -292,6 +295,31 @@ export function draw(v: View): { rgba: Uint8ClampedArray<ArrayBuffer>; places: U
     },
   };
 
+  // --- Adornos: valen para cualquier edificio, porque se colocan según su planta o sobre lo ya dibujado ---
+  /** Recorre los píxeles del edificio que se está adornando. */
+  const over = (l: Lot, f: (sx: number, sy: number, i: number) => void) => { const x0 = Math.floor(OX + l.x - l.y - l.d) - 14, x1 = x0 + l.w + l.d + 28, y1 = Math.floor(OY + (l.x + l.w + l.y + l.d) / 2) + 6; for (let sy = Math.max(0, y1 - 175); sy < Math.min(H, y1); sy++) for (let sx = Math.max(0, x0); sx < Math.min(W, x1); sx++) { const i = sy * W + sx; if (g.places[i] === g.pen.id) f(sx, sy, i); } };
+  const DECOR: Record<string, (l: Lot) => void> = {
+    lanterns: (l) => { for (const [x, y] of [[-3, l.d + 9], [l.w / 2 + 8, l.d + 10], [l.w + 9, l.d / 2 + 8], [l.w + 9, -2]] as const) g.lantern(l.x + x, l.y + y, dusk, 13); },
+    roses: (l) => { for (let k = 0; k * 6 <= l.w; k++) if (Math.abs(k * 6 - l.w / 2) > 5) g.bush(l.x + k * 6, l.y + l.d + 8, 3, 0x4f7f3e, k % 2 ? 0xd2435a : 0xf0c4cc); for (let k = 0; k * 6 <= l.d; k++) g.bush(l.x + l.w + 8, l.y + k * 6, 3, 0x4f7f3e, k % 2 ? 0xf0c4cc : 0xd2435a); },
+    banners: (l) => { for (const [x, y] of [[0, l.d + 8], [l.w - 2, l.d + 8], [l.w + 8, 2]] as const) { const X = l.x + x, Y = l.y + y; post(X, Y, 0, 31, 0x5a4030, 2); ball(X, Y, 32, 1.6, 0xe0b84e); for (let a = 1; a < 9; a++) for (let z = 13 + (Math.abs(a - 4.5) < 2 ? 3 : 0); z < 29; z++) put(X + a * 0.7, Y - a * 0.3, z, z === 28 || z === 26 ? 0xe0b84e : (a - 4.5) ** 2 + (z - 21) ** 2 < 6 ? 0xf0d890 : mul(0x8e2436, 0.9 + 0.16 * Math.sin(a)), 0, 3); } },
+    cypress: (l) => { for (const [x, y, h] of [[-4, l.d + 9, 26], [l.w + 9, l.d + 7, 30], [l.w + 9, -3, 26]] as const) { post(l.x + x, l.y + y, 0, 4, 0x5b4430); for (let k = 0; k < h; k += 0.5) ring(l.x + x, l.y + y, 4.2 * Math.sin(Math.min(1, (k + 3) / 9) * 1.57) * (1 - (k / h) ** 2.2), 3 + k, 12, (a, b, t, z) => put(a, b, z, mul(snow && noise(t, k) > 0.6 ? 0xe6edef : 0x3f6a45, (0.8 + 0.35 * noise(t + k, k)) * (Math.cos((t * Math.PI) / 180) > 0.3 ? 0.75 : 1)), 0, 0.5)); } },
+    // La hiedra trepa por lo que haya: cada píxel sabe a qué altura está.
+    ivy: (l) => { const cx = OX + l.x + l.w / 2 - l.y - l.d; over(l, (sx, sy, i) => { const z = OY + g.depth[i]! / 2 - sy; if (z < 1 || g.glow[i] || (Math.abs(sx - cx) < 7 && z < 17)) return; const q = patch(sx + l.x, z, 11) + 0.24 * noise(sx, sy) - z / 95; if (q > 0.52) g.color[i] = mul(v.season === 'autumn' ? (q > 0.7 ? 0xa8402c : 0xc0682e) : snow ? 0x6f7f5c : q > 0.72 ? 0x4a7a34 : 0x5f9040, 0.76 + 0.44 * noise(sx * 3, sy)); }); },
+    vane: (l) => {
+      const cx = Math.floor(OX + l.x + l.w / 2 - l.y - l.d / 2); let top = H, x = cx, d = 0; over(l, (sx, sy, i) => { if (Math.abs(sx - cx) < 5 && sy < top) { top = sy; x = sx; d = g.depth[i]!; } });
+      for (let k = 0; k < 13; k++) g.dot(x, top - k, d + 9, 0x4a4038); for (let a = -3; a < 4; a++) g.dot(x + a, top - 5, d + 9, 0xc8962e);
+      ['.......##...', '......####>.', '#..#..###...', '##.#######..', '.#########..', '..#######...', '....##......'].forEach((r, j) => [...r].forEach((q, a) => { if (q !== '.') g.dot(x - 6 + a, top - 18 + j, d + 9, q === '>' ? 0xfff0b0 : j < 3 ? 0xf6cf5a : 0xd29a2c, dusk && q === '#' && j === 3 ? 0xf0c04a : 0); }));
+    },
+    statues: (l) => { for (const [x, y] of [[-3, l.d + 9], [l.w + 9, l.d - 1], [l.w + 9, -3]] as const) {
+      const X = l.x + x, Y = l.y + y, [sx, sy] = project(X, Y, 8); box(X - 4, Y - 4, 8, 8, 0, 2, stone(0x9a9484)); box(X - 3, Y - 3, 6, 6, 2, 6, stone(0xb8b2a0));
+      ['.....aa.......', '....abba..aa..', '...abebb.abbc.', '..cabbbcabbbc.', '....abbabbbc..', '....abbbbbc...', '....abbbbcc...', '....abbbbbc...', '....abcbbbcc..', '....ab.abbbc.c', '....ab.abbbccc', '...aabaabbccc.'].forEach((r, j) => [...r].forEach((q, a) => { if (q !== '.') g.dot(Math.floor(sx) - 7 + a, Math.floor(sy) - 11 + j, X + Y + 8, q === 'e' ? (dusk ? 0xd8f0ff : 0x3a4a54) : q === 'a' ? (snow && j < 5 ? 0xeaf0f2 : 0xc6c4b6) : q === 'b' ? 0xa09e92 : 0x74726a, q === 'e' && dusk ? ARC : 0); })); } },
+    garland: (l) => { const HUES = [0xffd27a, 0xff9a7a, 0x9fe0a0, 0x9fc8ff], Y = l.y + l.d + 9, X = l.x + l.w + 9; for (const [x, y] of [[l.x - 4, Y], [X, Y], [X, l.y - 4]] as const) { post(x, y, 0, 24, 0x5a4030, 2); ball(x, y, 25, 1.6, 0xe0b84e); }
+      const string = (len: number, at2: (a: number) => [number, number]) => { for (let a = 0; a <= len; a++) { const z = 23 - Math.sin(((a % (len / 2)) / (len / 2)) * Math.PI) * 6, [x, y] = at2(a); put(x, y, z, 0x4a3a30, 0, 3); if (a % 5 === 3) { const c = HUES[Math.floor(a / 5) % 4]!; for (const [p, q] of [[0, 1], [0, 2], [0.5, 1], [0.5, 2]] as const) put(x + p, y - p, z - q, c, dusk ? c : 0, 5); } } };
+      string(l.w + 13, (a) => [l.x - 4 + a, Y]); string(l.d + 13, (a) => [X, l.y - 4 + a]); },
+    // Runas que dan vueltas al edificio sin tocarlo.
+    runes: (l) => { const cx = l.x + l.w / 2, cy = l.y + l.d / 2, r = Math.max(l.w, l.d) / 2 + 15, G = [['#.#', '.#.', '#.#', '#.#'], ['##.', '#.#', '#..', '#..'], ['.#.', '###', '.#.', '.#.'], ['#..', '##.', '#.#', '#..'], ['###', '.#.', '.#.', '#.#']]; for (let k = 0; k < 9; k++) { const t = -0.95 + k * 0.42, x = cx + Math.cos(t) * r, y = cy + Math.sin(t) * r, [sx, sy] = project(x, y, 19 + Math.sin(k * 1.7) * 4); G[k % 5]!.forEach((row, j) => [...row].forEach((q, a) => { if (q === '#') g.dot(Math.floor(sx) + a * 2 - 3, Math.floor(sy) + j * 2, x + y + 6, 0xc8f0ff, ARC, 1), g.dot(Math.floor(sx) + a * 2 - 2, Math.floor(sy) + j * 2, x + y + 6, 0x8fd8ff, ARC, 1), g.dot(Math.floor(sx) + a * 2 - 3, Math.floor(sy) + j * 2 + 1, x + y + 6, 0x8fd8ff, ARC, 1), g.dot(Math.floor(sx) + a * 2 - 2, Math.floor(sy) + j * 2 + 1, x + y + 6, 0x5fb0ec, ARC, 1); })); } },
+  };
+
   // --- Cerca del recinto: tapia baja, piedras hincadas con runas y pebeteros en las esquinas ---
   g.pen.id = 0; const cross = (x: number, y: number) => onPath(x, y, 2);
   for (let a = 0; a <= S; a++) for (const [x, y] of [[a, 0], [0, a], [a, S], [S, a]] as const) { if (cross(x, y)) continue; const h = 5 + patch(a, x + y, 9) * 5; for (let z = 0; z < h; z++) { put(x, y, z, mul(patch(a, z + x, 7) > 0.66 && !snow ? MOSS : rubble(0x9a9484)(a, z), y === S || x === 0 ? 1 : 0.8), 0, 0.2); } for (let e = 0; e < 3; e++) put(x - (x === a ? 0 : e), y - (x === a ? e : 0), h, snow ? 0xeaf0f2 : 0xb0a996, 0, 0.3); }
@@ -306,7 +334,8 @@ export function draw(v: View): { rgba: Uint8ClampedArray<ArrayBuffer>; places: U
   const used = new Set(Object.values(v.sites));
   for (const [id, site] of Object.entries(v.sites)) {
     const l = lotAt(id, site), b = v.buildings[id] ?? { level: 0, works: false }; at(id as Place);
-    if (b.level) MAKE[id]!(l, b.level, busy(id)); else floor(l.x, l.y, l.w, l.d, (x, y) => mul(snow ? 0xc8c4ba : 0x9f8656, 0.88 + 0.2 * noise(x, y)));
+    paint = b.roof ? parseInt(b.roof, 16) : null;
+    if (b.level) { MAKE[id]!(l, b.level, busy(id)); if (b.ornament) DECOR[b.ornament]?.(l); } else floor(l.x, l.y, l.w, l.d, (x, y) => mul(snow ? 0xc8c4ba : 0x9f8656, 0.88 + 0.2 * noise(x, y)));
     if (b.works) {
       const top = b.level ? 34 + b.level * 5 : 22, c = 0xc99a56; if (!b.level) walls(l.x + 4, l.y + 4, l.w - 8, l.d - 8, 0, (x, y) => 5 + noise(x / 5, y / 5) * 9, stone(STONE));
       for (let a = 0; a <= l.w + 6; a += 9) post(l.x - 3 + a, l.y + l.d + 5, 0, top, c); for (let a = 0; a <= l.d + 6; a += 9) post(l.x + l.w + 5, l.y - 3 + a, 0, top, c);
