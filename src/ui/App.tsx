@@ -15,7 +15,7 @@ import { Library } from './screens/Library.tsx';
 import { World } from './screens/World.tsx';
 import { Album } from './screens/Album.tsx';
 import { Settings } from './screens/Settings.tsx';
-import { Guide } from './screens/Guide.tsx';
+import { Tip } from './screens/Guide.tsx';
 import { Start } from './screens/Start.tsx';
 import { Chronicle } from './screens/Chronicle.tsx';
 
@@ -36,6 +36,7 @@ export function catchUp(save: Save, now: number): Save {
 /** Solo para probar: todos los edificios, oro y magos con habilidad para especializarse. */
 function sample(old: GameState): GameState {
   const s = structuredClone(old);
+  if (s.hiring) apply(s, { type: 'hire', id: null });
   for (const b of Object.values(s.buildings)) { b.level = Math.max(1, b.level); b.work = null; }
   upgrade(s); s.gold += 50_000;
   for (const m of s.mages) if (m.rank !== 'apprentice') for (const k of ['vigor', 'dexterity', 'talent', 'erudition'] as const) m.skills[k] = Math.max(65, m.skills[k]);
@@ -91,7 +92,7 @@ export function App() {
   if (save === undefined) return null;
   const message = <div role="status" className="toast" hidden={!toast}>{toast}</div>;
   const begin = (state: GameState) => { put({ state, realMs: Date.now(), seenTick: Math.max(1, state.tick) }); setTab('home'); window.scrollTo(0, 0); };
-  if (save === null) return <>{message}<Start onStart={(o) => begin(newGame({ ...o, seed: crypto.getRandomValues(new Int32Array(1))[0]! }))} /></>;
+  if (save === null) return <>{message}<Start onStart={(o) => begin(newGame({ ...o, recruit: true, seed: crypto.getRandomValues(new Int32Array(1))[0]! }))} /></>;
 
   const s = save.state, d = dateOf(s.tick), day = dayOf(s);
   const act = (c: Command) => {
@@ -104,6 +105,7 @@ export function App() {
   const game: Game = { s, act, go, place: (b) => { setPlacing(b); setTab('home'); window.scrollTo(0, 0); } };
   const closeChronicle = () => { setReading(false); put({ ...ref.current!, seenTick: ref.current!.state.tick }); };
   const skip = (ticks: number) => {
+    if (ref.current!.state.hiring) { setToast(ERROR.hiring!); return; }
     const state = structuredClone(ref.current!.state);
     advance(state, ticks); put({ ...ref.current!, state }); setReading(true);
   };
@@ -118,7 +120,7 @@ export function App() {
         <button className="quiet" onClick={() => go('settings')}>Ajustes</button>
       </header>
       <main key={tab}>
-        {s.guide !== null && tab !== 'settings' && !placing && <Guide s={s} act={act} go={go} tab={tab} />}
+        {tab !== 'settings' && tab !== 'mages' && !placing && !reading && !s.hiring && <Tip s={s} act={act} id={tab} />}
         {tab === 'home' && <Home {...game} placing={placing} openChronicle={() => setReading(true)} />}
         {tab === 'mages' && <Mages {...game} />}
         {tab === 'works' && <Works {...game} />}
@@ -127,9 +129,9 @@ export function App() {
         {tab === 'library' && <Library {...game} />}
         {tab === 'world' && <World {...game} />}
         {tab === 'album' && <Album {...game} />}
-        {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onGuide={() => { if (act({ type: 'guide', step: 0 })) go('home'); }} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onAlerts={() => void planAlerts(ref.current!)} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
+        {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onGuide={(on) => { if (act({ type: 'guide', on }) && on) go('home'); }} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onAlerts={() => void planAlerts(ref.current!)} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
       </main>
-      <nav>{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
+      <nav>{TABS.map(([id, label]) => <button key={id} disabled={!!s.hiring && id !== 'home'} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
       {reading && <Chronicle s={s} since={save.seenTick} onClose={closeChronicle} />}
       {message}
     </div>

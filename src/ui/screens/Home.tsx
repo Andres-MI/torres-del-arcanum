@@ -15,6 +15,7 @@ import { Sheet } from '../Sheet.tsx';
 import { Moment } from './Chronicle.tsx';
 import { Dates } from './Dates.tsx';
 import { Goals } from './Goals.tsx';
+import { Recruit } from './Recruit.tsx';
 import { Profile } from './Profile.tsx';
 import { Work, levelName } from './Works.tsx';
 
@@ -50,6 +51,7 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
   if (empty) notes.push([empty === 1 ? 'Hay un bancal del huerto esperando a que decidas qué plantar.' : `Hay ${empty} bancales del huerto esperando a que decidas qué plantar.`, 'land']);
   if (s.gold < due) notes.push([`Los pagos de este mes son ${due} de oro y ahora no alcanza. Quizá haya algo que vender.`, 'stores']);
   const ev = s.event && EVENT[s.event.kind]!, who = s.mages.find((m) => m.id === s.event?.mageId)?.name ?? 'Alguien';
+  if (s.hiring) return <><Recruit s={s} act={act} /><SchoolMap s={s} at={at} onOpen={() => {}} placing={false} /></>;
   return (
     <>
       {ev && <section className="event"><h2>{ev.title}</h2><p>{ev.text.replace('{name}', who).replace('{spell}', SPELL[s.event!.spell ?? ''] ?? '')}</p>

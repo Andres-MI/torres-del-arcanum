@@ -57,7 +57,7 @@ export const levelName = (n: number) => (n ? `nivel ${n}` : 'sin construir');
 export function Works({ s, act, place }: Game) {
   const list = (advanced: boolean) => (
       <div className="grid">{Object.entries(s.buildings).filter(([id]) => !!BUILDINGS[id]!.advanced === advanced).map(([id, b]) => (
-        <article key={id} className="tile" data-off={b.level === 0 || undefined}><h3>{BUILDING[id]![0]} <small>{levelName(b.level)}</small></h3><Work s={s} act={act} place={place} id={id} /></article>))}</div>
+        <article key={id} data-id={id} className="tile" data-off={b.level === 0 || undefined}><h3>{BUILDING[id]![0]} <small>{levelName(b.level)}</small></h3><Work s={s} act={act} place={place} id={id} /></article>))}</div>
   );
   return <><h2>Edificios y obras</h2><p className="note">Cada edificio nuevo se levanta en la parcela que elijas, y quedan {freeSites(s).length} libres. Elige con calma el sitio, porque después no se puede mover.</p><p className="note">La escuela tiene {s.prestige} de prestigio y {charm(s)} de encanto. El prestigio se gana cumpliendo metas y permite poner adornos mejores, sin gastarse. El encanto viene de esos adornos: atrae a más aldeanos y da algo de maná a todos.</p>{list(false)}<h2>Edificios avanzados</h2>{list(true)}</>;
 }

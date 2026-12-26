@@ -10,6 +10,7 @@ import { STEWARD, ILL, SKILL, SLOTS, taskName } from '../es.ts';
 import { Figure } from '../sprites/Figure.tsx';
 import { Sheet } from '../Sheet.tsx';
 import { Bar } from '../Bar.tsx';
+import { Tip } from './Guide.tsx';
 import { Steward } from './Steward.tsx';
 import { Profile, title, traitNames } from './Profile.tsx';
 
@@ -32,13 +33,14 @@ function edge(s: GameState, m: Mage, t: Task, slot: number): string {
 }
 export function Mages({ s, act }: Game) {
   const [slot, setSlot] = useState<{ id: number; i: number } | null>(null), [open, setOpen] = useState<number | null>(null);
-  const [view, setView] = useState<'cards' | 'tasks' | 'steward'>(s.guide === 1 || s.guide === 2 ? 'tasks' : 'cards');
+  const [view, setView] = useState<'cards' | 'tasks' | 'steward'>('cards');
   const day = dayOf(s), m = s.mages.find((x) => x.id === slot?.id), who = s.mages.find((x) => x.id === open);
   const choose = (tasks: Schedule) => { if (act({ type: 'setSchedule', mageIds: [m!.id], schedule: tasks })) setSlot(null); };
   const change = (t: Task | null) => choose(m!.schedule.map((x, k) => (k === slot!.i ? t : x)) as Schedule);
   return (
     <>
       <h2>Magos</h2>
+      <Tip key={view} s={s} act={act} id={view === 'cards' ? 'mages' : view} />
       <div className="row" role="group" aria-label="Qué ver"><button aria-pressed={view === 'cards'} onClick={() => setView('cards')}>Fichas</button><button aria-pressed={view === 'tasks'} onClick={() => setView('tasks')}>Trabajos</button><button aria-pressed={view === 'steward'} onClick={() => setView('steward')}>Mayordomo</button></div>
       {view === 'steward' && <section className="steward"><Steward s={s} act={act} /></section>}
       {view === 'cards' && <div className="cards">{s.mages.map((x) => (

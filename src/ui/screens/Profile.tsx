@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Game } from '../App.tsx';
 import type { Mage, Skill, Specialty } from '../../shared/types.ts';
 import { SLOTS as PER_DAY, ageOf, dateOf, dayOf, usable } from '../../engine/core.ts';
-import { dietOf } from '../../engine/daily.ts';
+import { mealOf } from '../../engine/daily.ts';
 import { maxHealth } from '../../engine/mages.ts';
 import { studyError } from '../../engine/game.ts';
 import { B, SPECIALTIES } from '../../engine/data.ts';
@@ -30,7 +30,7 @@ export function Profile({ s, act, m, onClose }: Pick<Game, 's' | 'act'> & { m: M
   return (
     <Sheet title={m.name} onClose={onClose}>
       <div className="card"><Figure look={m.look} scale={2} label={m.name} />
-        <dl><dt>Rango</dt><dd>{title(m)}</dd><dt>Edad</dt><dd>{ageOf(m, day)} años</dd><dt>Nacimiento</dt><dd>{date(m.birthDay)}</dd><dt>Ingreso</dt><dd>{date(m.joinedDay)}</dd><dt>Hoy come</dt><dd>{FOOD[dietOf(m)]}</dd></dl></div>
+        <dl><dt>Rango</dt><dd>{title(m)}</dd><dt>Edad</dt><dd>{ageOf(m, day)} años</dd><dt>Nacimiento</dt><dd>{date(m.birthDay)}</dd><dt>Ingreso</dt><dd>{date(m.joinedDay)}</dd><dt>Hoy come</dt><dd>{FOOD[mealOf(s, m)]}</dd></dl></div>
       {m.enlightened && <p className="busy">Ha alcanzado la iluminación, y su calma ayuda a meditar a toda la escuela.</p>}
       {!m.enlightened && m.focus > B.focus.cap && <p className="busy">Va camino de la iluminación. Cada noche puede avanzar un punto o volver a {B.focus.cap}, según cómo se le dé, y si llega a 100 alcanzará la iluminación, que ya no se pierde.</p>}
       {m.trip && <p className="busy">{tripLine(s, m.trip)}</p>}

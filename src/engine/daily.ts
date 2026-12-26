@@ -19,9 +19,9 @@ import { updateScore } from './score.ts';
 const foods = (group: string): string[] => Object.keys(PRODUCTS).filter((p) => PRODUCTS[p]!.food === group);
 const ALL_FOOD = Object.keys(PRODUCTS).filter((p) => PRODUCTS[p]!.food);
 
-/** Tarea que más franjas ocupa; en empate, la primera del día (§5.5). */
+/** Tarea que más franjas ocupa; en empate, la primera del día (§5.5). Cuenta el horario aunque falte material para hacerla: así se sabe de antemano qué comerá. */
 export function mainTask(m: Mage): TaskKind | null {
-  const list = m.done.length ? m.done : m.schedule.flatMap((t) => (t ? [t.kind] : []));
+  const planned = m.schedule.flatMap((t) => (t ? [t.kind] : [])), list = planned.length ? planned : m.done;
   let best: TaskKind | null = null, n = 0;
   for (const k of list) { const c = list.filter((x) => x === k).length; if (c > n) { n = c; best = k; } }
   return best;
@@ -30,6 +30,8 @@ export function dietOf(m: Mage): string {
   const k = mainTask(m), group = k ? TASKS[k].diet : 'bread';
   return m.rank === 'apprentice' && group === 'bread' ? 'porridge' : group;
 }
+/** Lo que conviene darle hoy: en Cuaresma, la carne se cambia por legumbre. */
+export const mealOf = (s: GameState, m: Mage): string => { const d = dietOf(m); return d === 'meat' && isLent(dayOf(s)) ? 'legume' : d; };
 
 function eat(s: GameState, m: Mage): boolean {
   if (m.illness?.level === 'critical') return false;

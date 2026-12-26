@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import type { Game } from '../App.tsx';
 import { buyPrice, sellPrice } from '../../engine/game.ts';
-import { dayOf, frost, room, total, usable } from '../../engine/core.ts';
+import { dayOf, frost, isLent, room, total, usable } from '../../engine/core.ts';
 import { PRODUCTS } from '../../engine/data.ts';
-import { PRODUCT, STORE } from '../es.ts';
+import { pantry, pantryCost } from '../../engine/trade.ts';
+import { FOOD, PRODUCT, STORE } from '../es.ts';
 
 const price = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 1 });
 export function Stores({ s, act }: Game) {
-  const [qty, setQty] = useState(10), day = dayOf(s);
+  const [qty, setQty] = useState(10), day = dayOf(s), meals = pantry(s), bill = pantryCost(s);
   return (
     <><h2>Almacén y mercado</h2>
+      {meals.length > 0 && <section className="larder"><h3>La despensa</h3><p>Cada tarea pide una comida distinta. Quien no la tiene come lo que haya, pero pierde salud cada día y acaba enfermando.</p>
+        <ul>{meals.map((x) => <li key={x.diet} className={x.days < 2 ? 'warn' : undefined}><b>{FOOD[x.diet]![0]!.toUpperCase() + FOOD[x.diet]!.slice(1)}</b> para {x.mages.map((n) => n.split(' ')[0]).join(', ')}: {x.days ? `queda para ${x.days} ${x.days === 1 ? 'día' : 'días'}` : 'no queda'}</li>)}</ul>
+        <button className="primary" disabled={!bill || s.gold < bill} onClick={() => act({ type: 'provision' })}>{bill ? `Comprar lo que falta por ${price(bill)} de oro` : 'La despensa está completa'}</button>
+        <small>Se compra lo que aguanta sin estropearse, como mucho para dos semanas. El pan solo dura cuatro días.{isLent(day) && ' En Cuaresma no se come carne, así que quien tala o pica piedra come legumbre.'}</small></section>}
       <p className="note">Los precios cambian con la estación y con lo que les sobra a las demás escuelas. Si vendes mucho de lo mismo, la ciudad se cansa y paga menos, aunque se le pasa en unos días.{frost(s, 'keep') > 0 && ` Con el frío del invierno la comida fresca aguanta ${frost(s, 'keep') === 2 ? 'el doble' : 'algo más'} y tarda más en caducar.`}{s.offices[s.region]!.holder !== 0 && ` El Magíster se queda el ${s.offices[s.region]!.tax} % de las ventas.`}</p>
       {s.fair && day < s.fair.until && <p className="busy">Hay feria en la ciudad, y durante {s.fair.until - day} días pagan un 50 % más por este producto: {PRODUCT[s.fair.product]!.toLowerCase()}.</p>}
       <div className="row steps" role="group" aria-label="Cantidad por operación">{[1, 10, 100].map((n) => <button key={n} aria-pressed={qty === n} onClick={() => setQty(n)}>De {n} en {n}</button>)}</div>

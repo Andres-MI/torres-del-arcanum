@@ -30,5 +30,6 @@
   "charm": { "villagers": 0.5, "calm": 0.004, "calmMax": 0.25 },
   "events": { "minGap": 3, "chance": 0.05, "deadline": 2, "bookseller": 1500, "chest": 0.5 },
   "score": { "page": 200, "functional": 1.5, "skill": 100, "enlightened": 500000, "buildingGold": 5, "creature": 20, "crafted": 2, "prestige": 10000, "magister": 2000000, "levels": [10000000, 50000000, 115000000] },
+  "larder": { "days": 14 },
   "start": { "gold": 10000, "materials": 1000, "crystal": 200, "foodDays": 30, "focus": 60 }
 }

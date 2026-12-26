@@ -8,18 +8,18 @@ import { runSlot, taskError } from './tasks.ts';
 import { closeDay, newPlot } from './daily.ts';
 import { resolve } from './events.ts';
 import { addCreature, worth } from './herd.ts';
-import { updateScore } from './score.ts';
 import { depart, travelError } from './travel.ts';
 import { PLAYER, buyPrice, canStand, hide, createWorld, dealt, letterCost, letterDays, mood, offersOf, rivalOf, sellPrice, vacate } from './world.ts';
 import { adorn, bookFor, buildCost, improve, needsSite, paint } from './build.ts';
-import { buy, sell } from './trade.ts';
+import { buy, provision, sell } from './trade.ts';
 import { appoint, instruct, release } from './steward.ts';
 import { celebrate, setCustom } from './feasts.ts';
 import { checkAlbum, openAlbum } from './album.ts';
 import { checkGoals, openGoals, swapGoal } from './goals.ts';
+import { ROLES, hire, invite, openSchool } from './recruit.ts';
 export { bookFor, buildCost, buyPrice, needsSite, sellPrice };
 
-export type NewGame = { school: string; seed: number; orientation: Orientation; region?: string };
+export type NewGame = { school: string; seed: number; orientation: Orientation; region?: string; /** Empezar con la escuela vacía y elegir a los magos. */ recruit?: boolean };
 
 /** Sitio de un edificio: el suyo si es inicial; si no, el elegido o el primero libre. El huerto está fuera, junto al río. */
 function place(s: GameState, id: string, site?: number): void {
@@ -27,26 +27,28 @@ function place(s: GameState, id: string, site?: number): void {
   const own = SITES.findIndex((p) => p.for === id), at = own >= 0 ? own : site ?? freeSites(s)[0];
   if (at !== undefined) s.sites[id] = at;
 }
-export function newGame({ school, seed, orientation, region = 'castile-aragon' }: NewGame): GameState {
+export function newGame({ school, seed, orientation, region = 'castile-aragon', recruit }: NewGame): GameState {
   const s: GameState = {
     version: 1, seed, rng: seed | 0, tick: 0, nextId: 1, school, region, orientation, gold: B.start.gold,
     mages: [], graves: [], store: {}, carry: {}, buildings: {}, plots: [newPlot()], creatures: [], separated: [], books: [], originals: [],
     forest: 100, villagers: 0, tithePenaltyUntil: 0, guards: B.guards.count,
     event: null, lastEventDay: 0, lastVillageDay: 0, lastRecruitDay: 0, recruitBlockedUntil: 0, successionBy: null,
     sites: {}, rivals: [], offices: {}, letters: [], fair: null, glut: {}, candidate: false, ballot: null, lastApprenticeDay: 0,
-    score: 0, schoolLevel: 1, chronicle: [], goals: [], recentGoals: [], goalSwaps: [], prestige: 0, tally: {}, steward: null, seen: 0, guide: 0, feast: null, customs: {}, favor: null, album: { found: {}, half: [], done: {} },
+    score: 0, schoolLevel: 1, chronicle: [], goals: [], recentGoals: [], goalSwaps: [], prestige: 0, tally: {}, steward: null, seen: 0, guide: [], hiring: null, feast: null, customs: {}, favor: null, album: { found: {}, half: [], done: {} },
   };
   const build = (id: string, level = 1) => { s.buildings[id] = { level, condition: 100, work: null }; if (level) place(s, id); };
   for (const id in BUILDINGS) build(id, BUILDINGS[id]!.initial ? 1 : 0);
-  const boss = createMage(s, 'archmage', true, [45, 59]);
-  boss.schedule = [{ kind: 'lead' }, { kind: 'lead' }, { kind: 'meditate' }, { kind: 'meditate' }];
-  for (const v of ['talent', 'vigor', undefined] as const) createMage(s, 'mage', true, [20, 45], v);
-  createMage(s, 'apprentice', false, [14, 18]);
+  if (!recruit) {
+    const boss = createMage(s, 'archmage', true, [45, 59]);
+    boss.schedule = [{ kind: 'lead' }, { kind: 'lead' }, { kind: 'meditate' }, { kind: 'meditate' }];
+    for (const v of ['talent', 'vigor', undefined] as const) createMage(s, 'mage', true, [20, 45], v);
+    createMage(s, 'apprentice', false, [14, 18]);
+  }
 
   for (const p of ['wood', 'stone', 'iron', 'water']) add(s, p, B.start.materials);
   add(s, 'crystal', B.start.crystal);
   // 30 días de comida, repartidos en productos que aguantan más o menos.
-  const rations = B.start.foodDays * s.mages.length;
+  const rations = B.start.foodDays * ROLES;
   add(s, 'cereal', Math.round(rations * 0.4)); add(s, 'legume', Math.round(rations * 0.3)); add(s, 'fruit', Math.round(rations * 0.15)); add(s, 'bread', Math.round(rations * 0.15));
 
   if (orientation === 'scribes') {
@@ -65,15 +67,14 @@ export function newGame({ school, seed, orientation, region = 'castile-aragon' }
     add(s, 'seeds', 200); add(s, 'hay', 120);
   }
   createWorld(s);
-  updateScore(s);
-  openGoals(s);
-  openAlbum(s);
-  log(s, 3, 'school.founded', { school });
+  if (recruit) invite(s, 0); else openSchool(s);
   return s;
 }
 
 /** Avanza `ticks` franjas de 30 minutos. Modifica la partida. */
 export function advance(s: GameState, ticks: number): void {
+  // Mientras se eligen los magos el tiempo no corre.
+  if (s.hiring) return;
   for (let i = 0; i < ticks; i++) {
     runSlot(s);
     if (s.tick % SLOTS === SLOTS - 1) closeDay(s);
@@ -110,7 +111,8 @@ export function upgrade(s: GameState): GameState {
   if (s.rivals.some((r) => !r.treasure)) hide(s);
   s.tally ??= {}; s.prestige ??= 0; s.goalSwaps ??= []; s.recentGoals ??= []; s.steward ??= null; s.seen ??= s.tick;
   if (!s.goals) { s.goals = []; openGoals(s); }
-  s.guide ??= null; s.feast ??= null; s.customs ??= {}; s.favor ??= null;
+  // Hasta la 0.10 era el número de página de una carta.
+  s.guide = typeof s.guide === 'number' ? [] : s.guide ?? null; s.hiring ??= null; s.feast ??= null; s.customs ??= {}; s.favor ??= null;
   if (!s.album) openAlbum(s);
   // Las criaturas de antes no tenían edad de morir: ninguna empieza pasada la mitad de su vida.
   for (const c of s.creatures) if (c.life === undefined) { const life = CREATURES[c.kind]!.life; Object.assign(c, { health: 100, care: 0.5, touch: 0, life, worn: Math.min(day - c.born, life / 2) }); }
@@ -121,11 +123,12 @@ const creatureFor = (s: GameState, id: number) => s.creatures.find((c) => c.id =
 /** Aplica una orden. Si falla, la partida no cambia. */
 export function apply(s: GameState, c: Command): CommandResult {
   const error = run(s, c);
-  if (!error) { checkGoals(s); checkAlbum(s); }
+  if (!error && !s.hiring) { checkGoals(s); checkAlbum(s); }
   return error ? { ok: false, error } : { ok: true };
 }
 function run(s: GameState, c: Command): string | null {
   const day = dayOf(s);
+  if (s.hiring && c.type !== 'hire' && c.type !== 'guide') return 'hiring';
   switch (c.type) {
     case 'setSchedule': {
       const mages = s.mages.filter((m) => c.mageIds.includes(m.id));
@@ -260,9 +263,12 @@ function run(s: GameState, c: Command): string | null {
     case 'nameSteward': return appoint(s, c.mageId);
     case 'orderSteward': return instruct(s, c);
     case 'guide':
-      if (c.step !== null && !(Number.isInteger(c.step) && c.step >= 0)) return 'bad-argument';
-      s.guide = c.step;
+      if (c.on !== undefined) s.guide = c.on ? [] : null;
+      else if (!c.tip) return 'bad-argument';
+      else if (s.guide && !s.guide.includes(c.tip)) s.guide.push(c.tip);
       return null;
+    case 'provision': return provision(s);
+    case 'hire': return hire(s, c.id, c.task);
     case 'celebrate': return celebrate(s, c.option);
     case 'custom': return setCustom(s, c.feast, c.option);
     case 'swapGoal': return swapGoal(s, c.term);
