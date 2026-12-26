@@ -45,8 +45,8 @@ describe('Mejoras y adornos', () => {
     const s = rich(), n = beds(s), level = s.buildings.dormitory!.level, gold = s.gold;
     expect(apply(s, { type: 'improve', building: 'dormitory', upgrade: 'bunks' }).ok).toBe(true);
     expect(s.gold).toBe(gold - UPGRADES.bunks!.gold); expect(beds(s)).toBe(n); expect(apply(s, { type: 'build', building: 'dormitory' }).ok).toBe(false);
-    advance(s, 4 * 12); expect(s.buildings.dormitory!.upgrade).toBe('bunks'); expect(s.buildings.dormitory!.level).toBe(level); expect(beds(s)).toBe(n + 3 * level);
-    add(s, 'wool', 100); expect(apply(s, { type: 'improve', building: 'dormitory', upgrade: 'woolBeds' }).ok).toBe(true); advance(s, 4 * 8);
+    advance(s, 4 * UPGRADES.bunks!.days); expect(s.buildings.dormitory!.upgrade).toBe('bunks'); expect(s.buildings.dormitory!.level).toBe(level); expect(beds(s)).toBe(n + level);
+    add(s, 'wool', 300); expect(apply(s, { type: 'improve', building: 'dormitory', upgrade: 'woolBeds' }).ok).toBe(true); advance(s, 4 * UPGRADES.woolBeds!.days);
     expect(beds(s)).toBe(n); expect(apply(s, { type: 'improve', building: 'kitchen', upgrade: 'bunks' }).ok).toBe(false);
   });
   it('dan más puestos y más sitio', () => {

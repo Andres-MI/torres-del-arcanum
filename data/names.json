@@ -33,13 +33,13 @@
     "script": "greek",
     "m": ["Alexios", "Nikephoros", "Basileios", "Manuel", "Theodoros", "Ioannes", "Michael", "Leon", "Andronikos", "Konstantinos", "Stephanos", "Niketas", "Romanos", "Georgios", "Isaakios", "Eustathios"],
     "f": ["Anna", "Theodora", "Eirene", "Zoe", "Eudokia", "Maria", "Euphrosyne", "Helene", "Thekla", "Kassia", "Theophano", "Xene", "Sophia", "Ioanna"],
-    "places": ["Tesalónica", "Nicea", "Éfeso", "Trebisonda", "Atenas", "Corinto", "Tebas", "Edesa", "Adrianópolis", "Esmirna", "Patras", "Mistrá", "Rodas", "Naxos", "Amorio", "Sínope", "Nicomedia", "Filipópolis"]
+    "places": ["Tesalónica", "Nicea", "Éfeso", "Trebisonda", "Atenas", "Corinto", "Tebas", "Edesa", "Adrianópolis", "Esmirna", "Patras", "Monemvasía", "Rodas", "Naxos", "Quíos", "Sínope", "Nicomedia", "Filipópolis"]
   },
   "scandinavia": {
     "script": "runic",
     "m": ["Bjorn", "Erik", "Harald", "Olaf", "Sigurd", "Knut", "Leif", "Ragnar", "Torstein", "Gunnar", "Ivar", "Haakon", "Orm", "Sven", "Hallvard", "Snorri"],
     "f": ["Astrid", "Ingrid", "Gudrun", "Sigrid", "Ragnhild", "Thora", "Freydis", "Helga", "Solveig", "Gunnhild", "Asa", "Ulfhild", "Bergljot", "Yrsa"],
-    "places": ["Uppsala", "Sigtuna", "Lund", "Roskilde", "Ribe", "Bergen", "Nidaros", "Hedeby", "Birka", "Kaupang", "Oslo", "Viborg", "Skara", "Aarhus", "Tønsberg", "Visby", "Skálholt", "Hólar"]
+    "places": ["Uppsala", "Sigtuna", "Lund", "Roskilde", "Ribe", "Bergen", "Nidaros", "Schleswig", "Västerås", "Stavanger", "Oslo", "Viborg", "Skara", "Aarhus", "Tønsberg", "Visby", "Skálholt", "Hólar"]
   },
   "england": {
     "script": "latin",

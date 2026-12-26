@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { GOALS } from '../src/engine/goals.ts';
-import { BUILDINGS, ORNAMENTS, PASTS, ROOFS, TRAITS, UPGRADES } from '../src/engine/data.ts';
+import { B, BUILDINGS, ORNAMENTS, PASTS, ROOFS, TRAITS, UPGRADES } from '../src/engine/data.ts';
 import { EVENTS } from '../src/engine/events.ts';
-import { BUILDING, HINT, ORIGIN, ORNAMENT, ROOF, TRAIT, UPGRADE, goalText, line } from '../src/ui/es.ts';
+import { BUILDING, HABIT, HINT, ORIGIN, ORNAMENT, ROOF, TRAIT, UPGRADE, goalText, line } from '../src/ui/es.ts';
 
 const say = (key: string, data: Record<string, string | number> = {}, tick = 3) => line({ tick, key, weight: 2, data: { name: 'Oria', ...data } });
 describe('Textos', () => {
   it('no falta ninguno', () => {
     expect(Object.keys(ORIGIN).sort()).toEqual(Object.keys(PASTS).sort()); expect(Object.keys(TRAIT).sort()).toEqual(Object.keys(TRAITS).sort()); expect(Object.keys(BUILDING).sort()).toEqual(Object.keys(BUILDINGS).sort());
-    for (const h of Object.values(HINT)) expect(h).toHaveLength(3);
+    for (const [k, h] of Object.entries(HINT)) { expect(h).toHaveLength(k === 'founder' ? B.persona.founders : B.persona.hints); expect(new Set(h).size).toBe(h.length); }
+    expect(new Set(Object.values(ORIGIN)).size).toBe(Object.keys(ORIGIN).length); expect(Object.keys(HABIT).sort()).toEqual(Object.keys(TRAITS).sort());
     for (const trait of Object.keys(TRAITS)) for (const k of ['mage.trait', 'mage.aside']) expect(say(k, { trait })).toMatch(/Oria/);
     for (const [kind, e] of Object.entries(EVENTS)) for (const o of ['', ...e.options.map((x) => `.${x.id}`)]) expect(say(`event.${kind}${o}`, { spell: 'prime', level: 3 }), `${kind}${o}`).not.toMatch(/undefined|[{}]/);
   });

@@ -33,9 +33,11 @@ export const TASKS = tasks as Record<TaskKind, { skill: Skill | null; diet: stri
 export type Trait = { slot?: number[]; skill?: Partial<Record<Skill, number>>; task?: Partial<Record<TaskKind, number>>; winter?: number; alone?: number; company?: number; others?: number; eats?: number; meditate?: number; travel?: number; learn?: number; accident?: number; visit?: number; health?: number; gloom?: number; exam?: number; stomach?: number; teach?: number; not?: string[] };
 export const TRAITS = traits as Dict<Trait>;
 /** Oficios de antes de llegar y la habilidad que dejaron. */
-export const PASTS = pasts as Dict<Skill>;
-/** Efectos de una mejora: `slots` y `room` van por nivel del edificio (`slots`, uno fijo en la enfermería); `work`, `shelf`, `ill`, `sick`, `meditate`, `stock` y `sell` multiplican; el resto suma. */
-export type Upgrade = { building: string; gold: number; days: number; mats: Dict<number>; slots?: number; work?: number; room?: number; recover?: number; shelf?: number; stars?: number; yield?: number; allYear?: number; ill?: number; sick?: number; meditate?: number; calm?: number; diet?: number; study?: number; stock?: number; sell?: number };
+/** De dónde viene un mago: la habilidad que le dejó, edad mínima, regiones donde tiene sentido y rasgos con los que no encaja. */
+export type Origin = { skill: Skill; age?: number; at?: string[]; not?: string[] };
+export const PASTS = pasts as Dict<Origin>;
+/** Efectos de una mejora: `slots` y `room` van por nivel del edificio (`slots`, uno fijo en la enfermería); `work`, `shelf`, `ill`, `give`, `sick`, `meditate`, `stock` y `sell` multiplican; el resto suma. `sleep` rinde en cualquier tarea, `save` ahorra comida, `nurse` es la probabilidad diaria de curarse sin sanador, `stars` es la parte de pociones que sube una estrella y `allYear` lo que da una siembra fuera de su estación. */
+export type Upgrade = { building: string; gold: number; days: number; mats: Dict<number>; slots?: number; work?: number; room?: number; recover?: number; shelf?: number; save?: number; sleep?: number; stars?: number; yield?: number; allYear?: number; ill?: number; give?: number; sick?: number; nurse?: number; meditate?: number; calm?: number; diet?: number; study?: number; stock?: number; sell?: number };
 export const UPGRADES = upgrades as Dict<Upgrade>;
 /** Adornos: precio, prestigio que piden, encanto y si necesitan tejado. */
 export const ORNAMENTS = ornaments.list as Dict<{ gold: number; prestige: number; charm: number; roof?: boolean }>;

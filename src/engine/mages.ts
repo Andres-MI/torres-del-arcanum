@@ -24,8 +24,10 @@ export function chooseFigure(s: GameState, m: Mage, stage: 'recruit' | 'settled'
 /** Cada mago destaca en una habilidad, su vocación; un copista nato llega al mínimo del nivel I (§4, §8.1). */
 export function createMage(s: GameState, rank: Rank, settled: boolean, ages: [number, number], vocation?: Skill): Mage {
   const names = NAMES[s.region]!, sex: Sex = chance(s, 0.5) ? 'm' : 'f', day = dayOf(s);
+  // En la pantalla se les llama por el nombre de pila: mientras quede uno libre, no hay dos iguales. Tampoco dos paisanos.
+  const heard = s.mages.map((m) => m.name.split(' de ')), spare = (list: string[], i: 0 | 1) => { const l = list.filter((x) => !heard.some((h) => h[i] === x)); return l.length ? l : list; };
   let name = '';
-  for (let i = 0; i < 20 && (!name || s.mages.some((m) => m.name === name)); i++) name = `${pick(s, names[sex])} de ${pick(s, names.places)}`;
+  for (let i = 0; i < 20 && (!name || s.mages.some((m) => m.name === name)); i++) name = `${pick(s, spare(names[sex], 0))} de ${pick(s, spare(names.places, 1))}`;
   const skills = Object.fromEntries(SKILLS.map((k) => [k, int(s, 10, 40)])) as Record<Skill, number>;
   if (rank === 'mage') {
     const v = vocation ?? pick(s, ['vigor', 'dexterity', 'talent', 'erudition'] as const);
@@ -45,7 +47,7 @@ export function createMage(s: GameState, rank: Rank, settled: boolean, ages: [nu
     past: undefined!,
   };
   shape(s, m);
-  m.skills[PASTS[m.past.origin]!] += B.persona.origin;
+  m.skills[PASTS[m.past.origin]!.skill] += B.persona.origin;
   // Quien lleva una vida entera en la escuela no guarda secretos.
   if (rank === 'archmage') Object.assign(m.past, { seen: m.past.traits.length, sure: true });
   m.health = maxHealth(m, day);

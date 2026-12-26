@@ -1,7 +1,7 @@
 /** Vida de las criaturas: comida, cuidados, enfermedad, vejez y crías (§9). */
 import type { Creature, GameState, Mage, Sex } from '../shared/types.ts';
 import { B, CREATURES, REGIONS } from './data.ts';
-import { SLOTS, add, chance, clamp, dayOf, freeRoom, housing, int, log, perk, random, seasonOf, take, usable } from './core.ts';
+import { SLOTS, add, chance, clamp, dayOf, freeRoom, housing, int, log, perk, random, seasonOf, take, usable, whole } from './core.ts';
 import { focusFactor, healthFactor, skillFactor } from './mages.ts';
 
 export function addCreature(s: GameState, kind: string, sex: Sex, born: number, more: Partial<Creature> = {}): Creature {
@@ -65,7 +65,7 @@ export function closeHerd(s: GameState): void {
     const well = c.fedToday && c.ill === undefined, age = day - c.born;
     c.fedToday = false;
     if (!adult || !well) continue;
-    for (const y of def.yields) if ((age + c.id) % y.every === 0 && (!y.femaleOnly || c.sex === 'f')) add(s, y.product, 1);
+    for (const y of def.yields) if ((age + c.id) % y.every === 0 && (!y.femaleOnly || c.sex === 'f')) add(s, y.product, whole(s, `herd.${y.product}`, perk(s, 'pens', 'give', 1)));
     if (def.breed && c.sex === 'f' && !s.separated.includes(c.kind) && day - c.lastBirth >= def.breed.every && s.creatures.some((o) => o.kind === c.kind && o.sex === 'm' && o.ill === undefined && isAdult(s, o))) {
       const n = Math.min(int(s, def.breed.min, def.breed.max), freeRoom(s, c.kind));
       if (n <= 0) continue;

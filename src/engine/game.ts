@@ -2,7 +2,7 @@
 import type { Command, CommandResult, GameState, Mage, Orientation, Skill, Specialty } from '../shared/types.ts';
 import { B, BUILDINGS, CREATURES, CROPS, PRODUCTS, SITES, SPECIALTIES } from './data.ts';
 import { SLOTS, add, archmage, dayOf, freeRoom, freeSites, hasBook, log, room, take, usable } from './core.ts';
-import { remember } from './persona.ts';
+import { remember, tidy } from './persona.ts';
 import { createMage, crown, maxHealth } from './mages.ts';
 import { runSlot, taskError } from './tasks.ts';
 import { closeDay, newPlot } from './daily.ts';
@@ -95,6 +95,8 @@ export function upgrade(s: GameState): GameState {
   s.sites ??= {};
   for (const id in s.buildings) if (s.buildings[id]!.level || s.buildings[id]!.work) place(s, id);
   for (const m of s.mages) { m.robeUntil ??= day + B.school.robeDays; remember(s, m); }
+  tidy(s);
+  for (const [id, b] of Object.entries(s.buildings)) if (b.work && !b.work.upgrade) b.work.daysLeft = Math.min(b.work.daysLeft, BUILDINGS[id]!.days * b.work.to);
   if (!s.rivals) {
     Object.assign(s, { rivals: [], offices: {}, letters: [], fair: null, glut: {}, candidate: false, ballot: null, lastApprenticeDay: day });
     createWorld(s);

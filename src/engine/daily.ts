@@ -1,7 +1,7 @@
 /** Cierre del día, en el orden de GDD §3. */
 import type { GameState, Mage, TaskKind } from '../shared/types.ts';
 import { B, BUILDINGS, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
-import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, chance, charm, clamp, dayOf, isLent, levelOf, log, perk, seasonOf, spell, take, usable } from './core.ts';
+import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, chance, charm, clamp, dayOf, isLent, levelOf, log, perk, seasonOf, spell, take, usable, whole } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
 import { bonus, closePersona, factor } from './persona.ts';
@@ -40,7 +40,8 @@ function eat(s: GameState, m: Mage): boolean {
     food = ALL_FOOD.filter(have).sort((a, b) => (lent ? Number(a === 'meat') - Number(b === 'meat') : 0) || usable(s, b) - usable(s, a))[0];
   }
   if (!food) { m.health -= h.starve; log(s, 2, 'mage.starving', { name: m.name }); return false; }
-  take(s, food, 1);
+  // La despensa fría ahorra parte de lo que se tiraba.
+  take(s, food, whole(s, 'larder', 1 - perk(s, 'kitchen', 'save')));
   if (lent && food === 'meat') m.focus = Math.max(0, m.focus - B.school.lentMeat);
   if (food === 'mushroom' && !bonus(m, 'stomach') && chance(s, B.gather.poison)) { m.health -= B.gather.poisonHealth; log(s, 2, 'mage.poisoned', { name: m.name }); }
   // El glotón repite; si no queda nada, se va a la cama pensando en ello.
@@ -97,6 +98,8 @@ function health(s: GameState, m: Mage, fed: boolean): void {
       m.health -= h[m.illness.level].loss * perk(s, 'infirmary', 'sick', 1);
       for (const k in m.skills) { const q = k as keyof Mage['skills']; m.skills[q] = Math.max(0, m.skills[q] - B.sickSkillLoss); }
     }
+    const nurse = m.trip ? 0 : perk(s, 'infirmary', 'nurse');
+    if (nurse && m.health > 0 && chance(s, nurse)) cure(s, m);
   }
   m.health = Math.min(m.health, max);
   const ratio = m.health / max, was = m.illness?.level;
@@ -181,7 +184,8 @@ function calendar(s: GameState): void {
   const hall = levelOf(s, 'apprenticeHall'), welcome = day >= s.recruitBlockedUntil && s.mages.length < beds(s) && averageFocus(s) >= B.recruit.minFocus;
   if (hall && welcome && day - s.lastApprenticeDay >= B.school.hallDays[hall - 1]!) {
     s.lastApprenticeDay = day;
-    log(s, 3, 'apprentice.arrived', { name: createMage(s, 'apprentice', false, [14, 18]).name });
+    const m = createMage(s, 'apprentice', false, [14, 18]);
+    log(s, 3, 'apprentice.arrived', { name: m.name, origin: m.past.origin });
   }
   if (day - s.lastRecruitDay >= B.recruit.everyDays && day >= s.recruitBlockedUntil && s.mages.length < beds(s) && averageFocus(s) >= B.recruit.minFocus) {
     s.lastRecruitDay = day;
@@ -221,7 +225,10 @@ export function closeDay(s: GameState): void {
   dailyEvents(s);
   updateScore(s);
   const study = perk(s, 'refectory', 'study');
-  if (study) for (const m of s.mages) if (!m.trip) m.skills.erudition = Math.min(100, m.skills.erudition + study * (1 - m.skills.erudition / 100));
+  if (study) for (const m of s.mages) if (!m.trip) {
+    const kind = mainTask(m), k = (kind && TASKS[kind].skill) || 'erudition'; // cada cual lee de su oficio
+    m.skills[k] = Math.min(100, m.skills[k] + study * (1 - m.skills[k] / 100));
+  }
   checkGoals(s);
   for (const m of s.mages) {
     const next: Mage['streak'] = {};

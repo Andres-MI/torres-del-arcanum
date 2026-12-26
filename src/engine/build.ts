@@ -4,7 +4,8 @@ import { B, BUILDINGS, ORNAMENTS, ROOFS, UPGRADES } from './data.ts';
 import { log, take, usable } from './core.ts';
 
 export function buildCost(id: string, level: number): Record<'gold' | 'wood' | 'stone' | 'iron' | 'crystal', number> {
-  const c = BUILDINGS[id]!.cost.map((v) => Math.round(v * B.building.costGrowth ** (level - 1)));
+  // Los materiales crecen menos que el oro: la obra más grande tiene que caber en el almacén.
+  const c = BUILDINGS[id]!.cost.map((v, i) => Math.round(v * (i ? B.building.matGrowth : B.building.costGrowth) ** (level - 1)));
   return { gold: c[0]!, wood: c[1]!, stone: c[2]!, iron: c[3]!, crystal: c[4]! };
 }
 /** Nivel de Arquitectura arcana que pide una obra; los edificios avanzados piden uno más. */

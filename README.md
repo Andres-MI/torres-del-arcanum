@@ -16,6 +16,7 @@ En Ajustes hay un modo de prueba que adelanta el tiempo.
 |---|---|
 | `npm test` | Pruebas del motor y de los colores |
 | `npm run sim -- 5 3` | Simula 5 años con 3 partidas por orientación |
+| `npm run balance` | Compara las dos mejoras de cada edificio (`npm run balance -- mill,pens` para unos cuantos) |
 | `npm run build` | Genera la versión web en `dist/`, instalable y sin conexión |
 | `npm run android` | Genera la app de prueba en `android/app/build/outputs/apk/debug/` (pide JDK 21 y el SDK de Android 36) |
 | `npm run parchment` | Rehace el pergamino de los menús |

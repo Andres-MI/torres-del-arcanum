@@ -49,7 +49,7 @@ export function runSlot(s: GameState): void {
     const def = TASKS[t.kind], cap = capOf(s, t.kind);
     const key = def.building && def.perLevel && def.building !== 'classroom' ? def.building : t.kind;
     if ((busy[key] ?? 0) >= cap) continue;
-    const k = knack(m, t.kind, slot, winter, jobs.filter(([o, x]) => o !== m && x.kind === t.kind).map(([o]) => o));
+    const k = perk(s, 'dormitory', 'sleep', 1) * knack(m, t.kind, slot, winter, jobs.filter(([o, x]) => o !== m && x.kind === t.kind).map(([o]) => o));
     if (t.kind === 'learn') learn(m, teachers);
     else if (!perform(s, m, t, k, gatherers, t.kind === 'copy' ? desks++ : 0)) continue;
     busy[key] = (busy[key] ?? 0) + 1;
@@ -88,9 +88,12 @@ function produce(s: GameState, m: Mage, t: Task, k: number, product: string): bo
     if (amount <= 1e-6) return false;
     for (const [p, q] of Object.entries(needs)) take(s, p, (amount / r.out) * q);
   }
-  const stars = t.kind === 'distill' ? Math.max(1, Math.min(5, Math.round((m.skills.erudition + m.skills.talent) / 40) + perk(s, 'laboratory', 'stars'))) : 0;
+  const stars = t.kind === 'distill' ? Math.max(1, Math.min(5, Math.round((m.skills.erudition + m.skills.talent) / 40))) : 0;
   const n = whole(s, product, amount);
-  if (n) { add(s, product, n, stars); s.tally[`make.${product}`] = (s.tally[`make.${product}`] ?? 0) + n; }
+  // El filtro sube una estrella a parte de las pociones.
+  const fine = stars && stars < 5 ? Math.min(n, whole(s, 'filter', n * perk(s, 'laboratory', 'stars'))) : 0;
+  if (fine) add(s, product, fine, stars + 1);
+  if (n) { if (n > fine) add(s, product, n - fine, stars); s.tally[`make.${product}`] = (s.tally[`make.${product}`] ?? 0) + n; }
   return true;
 }
 
@@ -162,7 +165,7 @@ function garden(s: GameState, m: Mage, k: number, arg?: string): boolean {
   if (p.phase === 'growing') { p.caredToday = true; return true; }
   if (p.phase === 'empty') { take(s, 'seeds', g.sowSeeds); p.phase = 'sowing'; p.progress = 0; }
   p.progress += work;
-  if (p.phase === 'sowing' && p.progress >= g.sowSlots) Object.assign(p, { phase: 'growing', progress: 0, days: 0, cared: 0, bonus: 0 });
+  if (p.phase === 'sowing' && p.progress >= g.sowSlots) Object.assign(p, { phase: 'growing', progress: 0, days: 0, cared: 0, bonus: crop.seasons.includes(season) ? 0 : perk(s, 'garden', 'allYear', 1) - 1 });
   else if (p.phase === 'harvest' && p.progress >= g.harvestSlots) {
     const oxen = s.creatures.filter((c) => c.kind === 'stoneOx' && day - c.born >= CREATURES.stoneOx!.adult).length;
     const care = p.days ? p.cared / p.days : 1;
