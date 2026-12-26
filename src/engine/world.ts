@@ -2,7 +2,7 @@
 import type { GameState, Letter, Mage, Office, Rival, RivalKind } from '../shared/types.ts';
 import { bonus } from './persona.ts';
 import { B, NAMES, PRODUCTS, REGIONS, SPELLS } from './data.ts';
-import { YEAR, archmage, chance, clamp, dayOf, int, levelOf, log, perk, pick, random, seasonOf } from './core.ts';
+import { YEAR, archmage, boon, chance, clamp, dayOf, int, levelOf, log, perk, pick, random, seasonOf } from './core.ts';
 
 export const PLAYER = 0;
 const KINDS: RivalKind[] = ['scribe', 'herbalist', 'breeder', 'political'];
@@ -111,7 +111,7 @@ export const buyPrice = (s: GameState, p: string): number => PRODUCTS[p]!.price 
 export const glutFactor = (s: GameState, p: string, qty = 0): number => Math.max(B.market.glutFloor, 1 - ((s.glut[p] ?? 0) + (PRODUCTS[p]!.price * qty) / 2) / B.market.glut);
 export const taxOf = (s: GameState): number => { const o = s.offices[s.region]!; return o.holder === PLAYER ? 0 : o.tax / 100; };
 export const sellPrice = (s: GameState, p: string, stars = 0, qty = 1): number =>
-  PRODUCTS[p]!.price * B.market.sell * perk(s, 'warehouse', 'sell', 1) * priceFactor(s, p) * glutFactor(s, p, qty) * (1 - taxOf(s)) * (stars ? stars * B.market.quality : 1);
+  PRODUCTS[p]!.price * B.market.sell * perk(s, 'warehouse', 'sell', 1) * (1 + boon(s, 'world')) * priceFactor(s, p) * glutFactor(s, p, qty) * (1 - taxOf(s)) * (stars ? stars * B.market.quality : 1);
 
 export type Offer = { product: string; side: 'sells' | 'buys'; qty: number; price: number };
 /** Lo que una escuela vende y compra hoy. El precio mejora con la actitud y empeora con cada frontera. */

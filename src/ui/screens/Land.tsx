@@ -6,13 +6,13 @@ import { CREATURES, CROPS } from '../../engine/data.ts';
 import { own } from '../../engine/persona.ts';
 import { daysLeft, isAdult, isOld, keeping, worth } from '../../engine/herd.ts';
 import { Bar } from '../Bar.tsx';
-import { CREATURE, CREATURE_USE, PRODUCT, SEASON } from '../es.ts';
+import { CREATURE, CREATURE_USE, PRODUCT, RARE, SEASON } from '../es.ts';
 
 const span = (d: number) => (d >= 360 ? `${(d / 360).toLocaleString('es', { maximumFractionDigits: 1 })} años` : `${d} días`);
 export function Land({ s, act }: Game) {
   const day = dayOf(s), season = seasonOf(day), [doomed, setDoomed] = useState<number | null>(null);
   const keepers = s.mages.filter((m) => !m.trip && m.schedule.some((t) => t?.kind === 'tend')), noon = keepers.some((m) => m.schedule[1]?.kind === 'tend');
-  const state = (c: Creature) => [c.sex === 'f' ? 'Hembra' : 'Macho', !isAdult(s, c) && 'cría', isOld(c) && 'mayor', c.ill !== undefined && `enferma desde hace ${c.ill + 1} ${c.ill ? 'días' : 'día'}`, c.hungry > 0 && `${c.hungry} ${c.hungry === 1 ? 'día' : 'días'} sin comer`].filter(Boolean).join(', ');
+  const state = (c: Creature) => [c.rare && RARE[c.kind], c.sex === 'f' ? 'Hembra' : 'Macho', !isAdult(s, c) && 'cría', isOld(c) && 'mayor', c.ill !== undefined && `enferma desde hace ${c.ill + 1} ${c.ill ? 'días' : 'día'}`, c.hungry > 0 && `${c.hungry} ${c.hungry === 1 ? 'día' : 'días'} sin comer`].filter(Boolean).join(', ');
   const phase = { empty: 'Vacía', sowing: 'Sembrando', growing: 'Creciendo', harvest: 'Lista para cosechar' };
   return (
     <><h2>Huerto</h2><p className="note">Bosque al {Math.round(s.forest)} %. Los bancales necesitan magos con la tarea Huerto. Hay {Math.floor(usable(s, 'seeds'))} semillas.</p>
@@ -30,7 +30,7 @@ export function Land({ s, act }: Game) {
           <p className="note">{Object.keys(d.feed).length ? `Come ${Object.entries(d.feed).map(([p, q]) => `${q.toLocaleString('es')} de ${PRODUCT[p]!.toLowerCase()}`).join(' y ')} al día.` : 'Se busca la comida sin ayuda.'} {CREATURE_USE[kind]} Vive unos {span(d.life)}.</p>
           {herd.length > 0 && <Bar label="Cuidado" value={care * 100} max={100} />}
           {(ill > 0 || old > 0) && <p className={ill ? 'warn' : 'note'}>{[ill > 0 && `${ill} ${ill === 1 ? 'enferma' : 'enfermas'}`, old > 0 && `${old} ya mayores`].filter(Boolean).join('. ')}.</p>}
-          {herd.length > 0 && <details open={herd.length < 5 || undefined}><summary>Ver {herd.length === 1 ? 'la única' : `las ${herd.length}`}</summary><ul className="herd">{[...herd].sort((x, y) => Number(y.ill !== undefined) - Number(x.ill !== undefined) || y.worn / y.life - x.worn / x.life).map((c) => { const adult = isAdult(s, c); return <li key={c.id}><span>{state(c)}<small>Salud {Math.round(c.health)}. Le quedan unos {span(daysLeft(c))}</small></span>
+          {herd.length > 0 && <details open={herd.length < 5 || undefined}><summary>Ver {herd.length === 1 ? 'la única' : `las ${herd.length}`}</summary><ul className="herd">{[...herd].sort((x, y) => Number(!!y.rare) - Number(!!x.rare) || Number(y.ill !== undefined) - Number(x.ill !== undefined) || y.worn / y.life - x.worn / x.life).map((c) => { const adult = isAdult(s, c); return <li key={c.id} data-rare={c.rare || undefined}><span>{state(c)}<small>Salud {Math.round(c.health)}. Le quedan unos {span(daysLeft(c))}</small></span>
             {(c.hungry > 0 || c.ill !== undefined) && usable(s, 'beastSalve') >= 1 && <button className="quiet" onClick={() => act({ type: 'usePotion', potion: 'beastSalve', creatureId: c.id })}>Dar ungüento</button>}
             <button className="quiet" onClick={() => act({ type: 'sellCreature', id: c.id })}>Vender ({worth(s, c)})</button>{adult && Object.keys(d.slaughter).length > 0 && <button className="quiet" onClick={() => { if (doomed !== c.id) setDoomed(c.id); else { act({ type: 'slaughter', id: c.id }); setDoomed(null); } }}>{doomed === c.id ? '¿Seguro?' : 'Sacrificar'}</button>}</li>; })}</ul></details>}
           <div className="row">{(['f', 'm'] as Sex[]).map((sex) => <button key={sex} disabled={s.gold < d.price || freeRoom(s, kind) < 1} onClick={() => act({ type: 'buyCreature', kind, sex })}>Comprar {sex === 'f' ? 'hembra' : 'macho'} ({d.price})</button>)}</div>

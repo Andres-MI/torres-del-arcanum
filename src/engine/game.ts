@@ -14,6 +14,7 @@ import { PLAYER, buyPrice, canStand, hide, createWorld, dealt, letterCost, lette
 import { adorn, bookFor, buildCost, improve, needsSite, paint } from './build.ts';
 import { buy, sell } from './trade.ts';
 import { appoint, instruct, release } from './steward.ts';
+import { checkAlbum, openAlbum } from './album.ts';
 import { checkGoals, openGoals, swapGoal } from './goals.ts';
 export { bookFor, buildCost, buyPrice, needsSite, sellPrice };
 
@@ -32,7 +33,7 @@ export function newGame({ school, seed, orientation, region = 'castile-aragon' }
     forest: 100, villagers: 0, tithePenaltyUntil: 0, guards: B.guards.count,
     event: null, lastEventDay: 0, lastVillageDay: 0, lastRecruitDay: 0, recruitBlockedUntil: 0, successionBy: null,
     sites: {}, rivals: [], offices: {}, letters: [], fair: null, glut: {}, candidate: false, ballot: null, lastApprenticeDay: 0,
-    score: 0, schoolLevel: 1, chronicle: [], goals: [], recentGoals: [], goalSwaps: [], prestige: 0, tally: {}, steward: null, seen: 0,
+    score: 0, schoolLevel: 1, chronicle: [], goals: [], recentGoals: [], goalSwaps: [], prestige: 0, tally: {}, steward: null, seen: 0, album: { found: {}, half: [], done: {} },
   };
   const build = (id: string, level = 1) => { s.buildings[id] = { level, condition: 100, work: null }; if (level) place(s, id); };
   for (const id in BUILDINGS) build(id, BUILDINGS[id]!.initial ? 1 : 0);
@@ -65,6 +66,7 @@ export function newGame({ school, seed, orientation, region = 'castile-aragon' }
   createWorld(s);
   updateScore(s);
   openGoals(s);
+  openAlbum(s);
   log(s, 3, 'school.founded', { school });
   return s;
 }
@@ -107,6 +109,7 @@ export function upgrade(s: GameState): GameState {
   if (s.rivals.some((r) => !r.treasure)) hide(s);
   s.tally ??= {}; s.prestige ??= 0; s.goalSwaps ??= []; s.recentGoals ??= []; s.steward ??= null; s.seen ??= s.tick;
   if (!s.goals) { s.goals = []; openGoals(s); }
+  if (!s.album) openAlbum(s);
   // Las criaturas de antes no tenían edad de morir: ninguna empieza pasada la mitad de su vida.
   for (const c of s.creatures) if (c.life === undefined) { const life = CREATURES[c.kind]!.life; Object.assign(c, { health: 100, care: 0.5, touch: 0, life, worn: Math.min(day - c.born, life / 2) }); }
   return s;
@@ -116,7 +119,7 @@ const creatureFor = (s: GameState, id: number) => s.creatures.find((c) => c.id =
 /** Aplica una orden. Si falla, la partida no cambia. */
 export function apply(s: GameState, c: Command): CommandResult {
   const error = run(s, c);
-  if (!error) checkGoals(s);
+  if (!error) { checkGoals(s); checkAlbum(s); }
   return error ? { ok: false, error } : { ok: true };
 }
 function run(s: GameState, c: Command): string | null {

@@ -1,7 +1,7 @@
 /** Viajes de magos a otras escuelas: ida, estancia y vuelta (§8.1, §12). */
 import type { GameState, Mage } from '../shared/types.ts';
 import { B, CREATURES, PRODUCTS, REGIONS } from './data.ts';
-import { add, chance, clamp, dayOf, hasBook, levelOf, log, take, usable } from './core.ts';
+import { add, boon, chance, clamp, dayOf, hasBook, levelOf, log, take, usable } from './core.ts';
 import { factor, own } from './persona.ts';
 import { effort, train } from './mages.ts';
 import { canCopy, scriptFactor } from './tasks.ts';
@@ -84,7 +84,7 @@ export function journey(s: GameState, m: Mage): boolean {
       log(s, 3, 'trip.exam.yes', data);
     }
     const script = scriptFactor(s, m, REGIONS[r.region]!.script);
-    for (let i = 0; i < 4 && t.paper > 0; i++) { const n = Math.min(t.paper, B.copy.pagesPerSlot * effort(m, 'talent') * own(m, 'copy') * script); t.paper -= n; t.pages += n; train(m, 'copy', 'talent'); }
+    for (let i = 0; i < 4 && t.paper > 0; i++) { const n = Math.min(t.paper, B.copy.pagesPerSlot * effort(m, 'talent') * own(m, 'copy') * script * (1 + boon(s, 'library'))); t.paper -= n; t.pages += n; train(m, 'copy', 'talent'); }
     if (t.paper <= 1e-6) { t.phase = 'back'; t.daysLeft = t.days; }
     return true;
   }
@@ -92,7 +92,7 @@ export function journey(s: GameState, m: Mage): boolean {
   if (fed) t.rations--; else m.health -= b.hunger;
   if (chance(s, b.bandits)) { m.health -= b.banditHealth; t.paper *= 1 - b.banditLoss; if (t.phase === 'back') t.pages *= 1 - b.banditLoss; log(s, 2, 'trip.bandits', { name: m.name }); }
   if (--t.daysLeft > 0) return fed;
-  if (t.phase === 'out') { t.phase = 'stay'; return fed; }
+  if (t.phase === 'out') { t.phase = 'stay'; if (r) s.tally[`region.${r.region}`] = (s.tally[`region.${r.region}`] ?? 0) + 1; return fed; }
   delete m.trip;
   // Suspendió: devuelve al almacén el material sin usar.
   if (t.unused) for (const p of MATERIAL) add(s, p, Math.floor((t.unused / B.copy.perPages) * B.copy[p]));

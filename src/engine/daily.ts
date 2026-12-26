@@ -1,12 +1,13 @@
 /** Cierre del día, en el orden de GDD §3. */
 import type { GameState, Mage, TaskKind } from '../shared/types.ts';
 import { B, BUILDINGS, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
-import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, chance, charm, clamp, dayOf, isLent, levelOf, log, perk, seasonOf, spell, take, usable, whole } from './core.ts';
+import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, boon, chance, charm, clamp, dayOf, isLent, levelOf, log, perk, seasonOf, spell, take, usable, whole } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
 import { bonus, closePersona, factor } from './persona.ts';
 import { closeHerd } from './herd.ts';
 import { journey } from './travel.ts';
+import { checkAlbum } from './album.ts';
 import { checkGoals } from './goals.ts';
 import { closeWorld } from './world.ts';
 import { dailyEvents } from './events.ts';
@@ -61,7 +62,7 @@ export function schoolMeditation(s: GameState): number {
   const r = f.building * (levelOf(s, 'meditationHall') + levelOf(s, 'stoneGarden') + Math.max(0, levelOf(s, 'tower') - 1))
     + f.prime * spell(s, 'prime') + f.enlightened * s.mages.filter((m) => m.enlightened).length + (archmage(s)?.done.includes('lead') ? f.lead : 0)
     + (s.mages.some((m) => m.done.includes('stargaze')) ? B.advanced.stars * (1 + levelOf(s, 'observatory')) : 0);
-  return Math.min(f.rMax, r + perk(s, 'meditationHall', 'calm') + Math.min(B.charm.calmMax, charm(s) * B.charm.calm));
+  return Math.min(f.rMax, r + boon(s, 'deeds') + perk(s, 'meditationHall', 'calm') + Math.min(B.charm.calmMax, charm(s) * B.charm.calm));
 }
 export function focusStep(focus: number, meditations: number): number {
   const f = B.focus;
@@ -152,7 +153,7 @@ function grow(s: GameState): void {
 }
 
 export const upkeepOf = (s: GameState): number =>
-  Object.entries(s.buildings).reduce((t, [id, b]) => t + (BUILDINGS[id]!.freeUpkeep ? 0 : b.level * B.building.upkeep * (s.schoolLevel - 1) ** 2), 0);
+  (1 - boon(s, 'works')) * Object.entries(s.buildings).reduce((t, [id, b]) => t + (BUILDINGS[id]!.freeUpkeep ? 0 : b.level * B.building.upkeep * (s.schoolLevel - 1) ** 2), 0);
 
 function works(s: GameState): void {
   for (const [id, b] of Object.entries(s.buildings)) {
@@ -231,6 +232,7 @@ export function closeDay(s: GameState): void {
     m.skills[k] = Math.min(100, m.skills[k] + study * (1 - m.skills[k] / 100));
   }
   checkGoals(s);
+  checkAlbum(s);
   const managed = s.mages.some((m) => m.done.includes('manage'));
   for (const m of s.mages) {
     const next: Mage['streak'] = {};

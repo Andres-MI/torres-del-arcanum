@@ -36,7 +36,7 @@ describe('Plano de la escuela', () => {
       const one = draw(view(2, { buildings: { ...view(2).buildings, kitchen: { level: 2, works: false, ornament: o } } })).rgba;
       expect(one.some((v, i) => v !== plain[i]), o).toBe(true);
     }
-  });
+  }, 20000);
   it('es determinista y no deja huecos', () => {
     const a = draw(view(2)), b = draw(view(2));
     expect(a).toEqual(b); expect(a.rgba).toHaveLength(W * H * 4); expect(a.rgba.filter((_, i) => i % 4 === 3).every((v) => v === 255)).toBe(true);

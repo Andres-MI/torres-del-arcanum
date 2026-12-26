@@ -21,7 +21,7 @@ import type { Moon, Season, Sex, Skill, Specialty, TaskKind } from '../shared/ty
 type Dict<T> = Record<string, T>;
 export const B = balance;
 export const BUILDINGS = buildings as Dict<{ max: number; cost: number[]; days: number; initial?: boolean; freeUpkeep?: boolean; advanced?: boolean }>;
-export const CREATURES = creatures as Dict<{ price: number; /** Días que vive de media. */ life: number; feed: Dict<number>; adult: number; yields: { product: string; every: number; femaleOnly?: boolean }[]; breed?: { every: number; min: number; max: number }; slaughter: Dict<number>; stable?: boolean; ritual?: Dict<number>; circle?: number }>;
+export const CREATURES = creatures as Dict<{ price: number; /** Días que vive de media. */ life: number; /** Probabilidad de que una cría salga de la variante rara. */ odds: number; feed: Dict<number>; adult: number; yields: { product: string; every: number; femaleOnly?: boolean }[]; breed?: { every: number; min: number; max: number }; slaughter: Dict<number>; stable?: boolean; ritual?: Dict<number>; circle?: number }>;
 export const CROPS = crops as Dict<{ days: number; yield: number; seasons: string[]; seedShare?: number }>;
 export const GATHERING = gathering as { product: string; weights: number[]; amount?: number; moon?: Moon }[];
 export const NAMES = names as unknown as Dict<{ script: string; places: string[] } & Record<Sex, string[]>>;

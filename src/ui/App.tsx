@@ -13,13 +13,14 @@ import { Stores } from './screens/Stores.tsx';
 import { Land } from './screens/Land.tsx';
 import { Library } from './screens/Library.tsx';
 import { World } from './screens/World.tsx';
+import { Album } from './screens/Album.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Start } from './screens/Start.tsx';
 import { Chronicle } from './screens/Chronicle.tsx';
 
 const SLOT_MS = 30 * 60 * 1000;
 export type Game = { s: GameState; act: (c: Command) => boolean; go: (tab: Tab) => void; /** Elegir en el plano la parcela de un edificio nuevo. */ place: (building: string | null) => void };
-export type Tab = 'home' | 'mages' | 'works' | 'stores' | 'land' | 'library' | 'world' | 'settings';
+export type Tab = 'home' | 'mages' | 'works' | 'stores' | 'land' | 'library' | 'world' | 'settings' | 'album';
 const TABS: [Tab, string][] = [['home', 'Escuela'], ['mages', 'Magos'], ['works', 'Obras'], ['stores', 'Almacén'], ['land', 'Campo'], ['library', 'Libros'], ['world', 'Mundo']];
 
 /** Pone la partida al día con las franjas que han pasado en tiempo real. */
@@ -123,6 +124,7 @@ export function App() {
         {tab === 'land' && <Land {...game} />}
         {tab === 'library' && <Library {...game} />}
         {tab === 'world' && <World {...game} />}
+        {tab === 'album' && <Album {...game} />}
         {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onAlerts={() => void planAlerts(ref.current!)} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
       </main>
       <nav>{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>

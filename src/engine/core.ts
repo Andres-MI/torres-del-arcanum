@@ -45,8 +45,10 @@ export function log(s: GameState, weight: ChronicleEntry['weight'], key: string,
 export const levelOf = (s: GameState, building: string): number => s.buildings[building]?.level ?? 0;
 /** Efecto de la mejora de un edificio, o `none` si no la tiene. */
 export const perk = (s: GameState, building: string, effect: keyof Omit<Upgrade, 'building' | 'mats'>, none = 0): number => { const u = s.buildings[building]?.upgrade; return (u && UPGRADES[u]?.[effect]) || none; };
-/** Encanto: lo que suman los adornos. */
-export const charm = (s: GameState): number => Object.values(s.buildings).reduce((t, b) => t + (b.level && b.ornament ? ORNAMENTS[b.ornament]!.charm : 0), 0);
+/** Ventaja por tener completa una serie del libro de la escuela, o 0. */
+export const boon = (s: GameState, series: keyof typeof B.album.boon): number => (s.album.done[series] === undefined ? 0 : B.album.boon[series]);
+/** Encanto: lo que suman los adornos y las rarezas del criadero. */
+export const charm = (s: GameState): number => boon(s, 'rare') + Object.values(s.buildings).reduce((t, b) => t + (b.level && b.ornament ? ORNAMENTS[b.ornament]!.charm : 0), 0);
 /** Nivel efectivo de un hechizo: cada grimorio completo cuenta 1, o la mitad si su estado es menor de 50 (§8.1). */
 export const spell = (s: GameState, id: string): number =>
   s.books.reduce((t, b) => t + (b.spell === id && b.pages >= b.total ? (b.condition < 50 ? 0.5 : 1) : 0), 0);

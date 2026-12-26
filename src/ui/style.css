@@ -66,3 +66,8 @@ button[aria-pressed=true] small { color:inherit; } .grid { align-items:start; } 
 .areas { display:grid; gap:.7rem; } .areas > div { display:grid; gap:.35rem; } .areas small { display:block; } .weights { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; } .weights button { padding:.3rem .1rem; } .crew { display:grid; }
 @media (min-width:760px) { .areas > div { grid-template-columns:1fr 340px; align-items:center; } .crew { grid-template-columns:1fr 1fr; } }
 .boss { display:flex; align-items:center; gap:.8rem; } .boss > :first-child { flex:none; }
+/* Libro de la escuela */
+.album { display:grid; grid-template-columns:minmax(0,1fr); justify-items:stretch; } .album > button { justify-self:start; }
+.album details { border-top:1px solid var(--line); } .album summary { display:grid; grid-template-columns:1fr auto; gap:.2rem .8rem; align-items:center; padding:.6rem 0; } .album summary b { font:700 1.3rem/1.1 var(--title); } .album summary .gauge { grid-column:1/-1; } .album summary::marker { content:''; } .album summary::-webkit-details-marker { display:none; }
+.stamps { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr)); gap:8px; } .stamps li { border:2px dashed var(--line); padding:.45rem .6rem; line-height:1.2; color:var(--dim); } .stamps li[data-got] { border:2px solid var(--ink); background:var(--panel); color:var(--ink); } .stamps small { display:block; margin-top:.15rem; }
+.album .shelf { display:grid; gap:.7rem; } .album .shelf li b { font-weight:700; } .album .won { color:var(--candle); } .herd [data-rare] span { color:var(--candle); }

@@ -1,7 +1,7 @@
 /** Vida de las criaturas: comida, cuidados, enfermedad, vejez y crías (§9). */
 import type { Creature, GameState, Mage, Sex } from '../shared/types.ts';
 import { B, CREATURES, REGIONS } from './data.ts';
-import { SLOTS, add, chance, clamp, dayOf, freeRoom, housing, int, log, perk, random, seasonOf, take, usable, whole } from './core.ts';
+import { SLOTS, add, boon, chance, clamp, dayOf, freeRoom, housing, int, log, perk, random, seasonOf, take, usable, whole } from './core.ts';
 import { focusFactor, healthFactor, skillFactor } from './mages.ts';
 
 export function addCreature(s: GameState, kind: string, sex: Sex, born: number, more: Partial<Creature> = {}): Creature {
@@ -9,6 +9,13 @@ export function addCreature(s: GameState, kind: string, sex: Sex, born: number, 
   const k: Creature = { id: s.nextId++, kind, sex, born, hungry: 0, lastBirth: day, fedToday: false, health: 100, care: 0.5, worn: day - born, life: Math.round(CREATURES[kind]!.life * (1 - c.lifeSpread + 2 * c.lifeSpread * random(s))), touch: 0, ...more };
   s.creatures.push(k);
   return k;
+}
+/** Una cría o una invocación puede salir rara, y más si ya hay un adulto raro de su especie. Azar propio: no altera el de la partida. */
+export function maybeRare(s: GameState, c: Creature): void {
+  const line = s.creatures.some((o) => o !== c && o.kind === c.kind && o.rare && isAdult(s, o)) ? B.album.rareLine : 1;
+  if (random({ rng: (Math.imul(s.seed ^ 0x51ed270b, 0x9e3779b1) + Math.imul(c.id, 0x85ebca6b)) | 0 }) >= Math.min(0.5, CREATURES[c.kind]!.odds * line)) return;
+  c.rare = true;
+  log(s, 3, 'album.rare', { rare: c.kind });
 }
 export const isAdult = (s: GameState, c: Creature): boolean => dayOf(s) - c.born >= CREATURES[c.kind]!.adult;
 export const isOld = (c: Creature): boolean => c.worn >= c.life * B.creatures.old;
@@ -19,7 +26,7 @@ export const daysLeft = (c: Creature): number => Math.max(0, Math.round((c.life 
 /** Lo bien que cuida un mago: sobre todo, su Maña. */
 export const keeping = (m: Mage, k = 1): number => clamp(k * (B.creatures.touchBase + B.creatures.touchSkill * (m.skills.dexterity / 100)) * focusFactor(m.focus) * healthFactor(m), 0, 1);
 /** Lo que paga la ciudad por ella: enferma o vieja vale menos. */
-export const worth = (s: GameState, c: Creature): number => Math.floor(CREATURES[c.kind]!.price * B.market.sell * (isAdult(s, c) ? 1 : 0.5) * (c.health / 100) * (1 - 0.7 * Math.min(1, c.worn / c.life)));
+export const worth = (s: GameState, c: Creature): number => Math.floor(CREATURES[c.kind]!.price * B.market.sell * (isAdult(s, c) ? 1 : 0.5) * (c.rare ? B.album.rareWorth : 1) * (c.health / 100) * (1 - 0.7 * Math.min(1, c.worn / c.life)));
 
 /** En Cénit comen; en las demás franjas, el cuidador limpia, atiende y cura (§9.1). */
 export function tend(s: GameState, m: Mage, k = 1): boolean {
@@ -65,12 +72,12 @@ export function closeHerd(s: GameState): void {
     const well = c.fedToday && c.ill === undefined, age = day - c.born;
     c.fedToday = false;
     if (!adult || !well) continue;
-    for (const y of def.yields) if ((age + c.id) % y.every === 0 && (!y.femaleOnly || c.sex === 'f')) add(s, y.product, whole(s, `herd.${y.product}`, perk(s, 'pens', 'give', 1)));
+    for (const y of def.yields) if ((age + c.id) % y.every === 0 && (!y.femaleOnly || c.sex === 'f')) add(s, y.product, whole(s, `herd.${y.product}`, perk(s, 'pens', 'give', 1) + boon(s, 'beasts')));
     if (def.breed && c.sex === 'f' && !s.separated.includes(c.kind) && day - c.lastBirth >= def.breed.every && s.creatures.some((o) => o.kind === c.kind && o.sex === 'm' && o.ill === undefined && isAdult(s, o))) {
       const n = Math.min(int(s, def.breed.min, def.breed.max), freeRoom(s, c.kind));
       if (n <= 0) continue;
       c.lastBirth = day;
-      for (let i = 0; i < n; i++) addCreature(s, c.kind, chance(s, 0.5) ? 'f' : 'm', day, { care: c.care });
+      for (let i = 0; i < n; i++) maybeRare(s, addCreature(s, c.kind, chance(s, 0.5) ? 'f' : 'm', day, { care: c.care }));
       log(s, 2, 'creature.born', { kind: c.kind, qty: n });
     }
   }

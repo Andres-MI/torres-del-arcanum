@@ -66,7 +66,11 @@ export type Creature = { id: number; kind: string; sex: Sex; born: number; hungr
   /** Salud (0-100) y días enferma. */
   health: number; ill?: number;
   /** Cuidado reciente (0-1), atención recibida hoy, vejez acumulada y vejez a la que muere. */
-  care: number; touch: number; worn: number; life: number };
+  care: number; touch: number; worn: number; life: number;
+  /** Variante rara: solo sale de cría o de invocación. */
+  rare?: boolean };
+/** Libro de la escuela: lo apuntado (`serie/entrada`), series por la mitad y series completas con su día. */
+export type Album = { found: Record<string, { day: number | null; name?: string }>; half: string[]; done: Record<string, number> };
 export type Book = { spell: string; level: number; pages: number; total: number; condition: number };
 export type ActiveEvent = { kind: string; expires: number; mageId?: number; spell?: string; failed?: boolean };
 export type ChronicleEntry = { tick: number; key: string; weight: 1 | 2 | 3; data: Record<string, string | number> };
@@ -99,6 +103,7 @@ export type GameState = {
   goals: Goal[]; recentGoals: string[]; goalSwaps: number[]; prestige: number;
   /** Veces que ha pasado cada cosa y cantidades fabricadas (make.*). */
   tally: Record<string, number>;
+  album: Album;
   steward: Steward | null; /** Última franja en la que el jugador estuvo delante. */ seen: number;
 };
 

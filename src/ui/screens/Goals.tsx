@@ -1,5 +1,6 @@
 import type { Game, Tab } from '../App.tsx';
 import { progress, swapWait } from '../../engine/goals.ts';
+import { SERIES, found, sizeOf } from '../../engine/album.ts';
 import { B } from '../../engine/data.ts';
 import { TERM, goalText, prizeText } from '../es.ts';
 
@@ -19,6 +20,7 @@ export function Goals({ s, act, go }: Pick<Game, 's' | 'act' | 'go'>) {
             <div className="prize"><span>Premio: {B.goals.prestige[t]} de prestigio{g.prize && ` y ${prizeText(g.prize.product, g.prize.qty)}`}</span>
               <button className="quiet" disabled={wait > 0} onClick={() => act({ type: 'swapGoal', term: t })}>{wait ? `Otra en ${wait} ${wait === 1 ? 'día' : 'días'}` : 'Pedir otra'}</button></div></li>); })}</ul>
       <p className="note">No caducan. Si una no te interesa, pide otra.</p>
+      <button onClick={() => go('album')}>Libro de la escuela ({SERIES.reduce((t, x) => t + found(s, x), 0)} de {SERIES.reduce((t, x) => t + sizeOf(x), 0)})</button>
     </section>
   );
 }

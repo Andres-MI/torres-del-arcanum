@@ -15,6 +15,48 @@ export const ILL = { mild: 'Enfermedad leve', severe: 'Enfermedad grave', critic
 export const TASK: Record<string, string> = { lead: 'Dirigir', manage: 'Administrar', meditate: 'Meditar', chop: 'Talar', fish: 'Pescar', gather: 'Recolectar', 'mine:stone': 'Picar piedra', 'mine:crystal': 'Sacar cristal', garden: 'Huerto', 'garden:hay': 'Segar heno', tend: 'Cuidar criaturas', 'grind:flour': 'Moler harina', 'grind:dust': 'Moler cristal', 'cook:bread': 'Hornear pan', 'cook:cheese': 'Hacer queso', 'distill:healthPotion': 'Destilar salud', 'distill:focusElixir': 'Destilar maná', 'distill:growthTonic': 'Destilar tónico', 'craft:parchment': 'Hacer pergamino', 'craft:ink': 'Hacer tinta', 'craft:flask': 'Soplar frascos', restore: 'Restaurar libros', heal: 'Sanar', stargaze: 'Leer los astros', necromancy: 'Dar trabajo a los difuntos', 'forge:rune': 'Grabar runas', 'summon:emberHen': 'Invocar gallina de brasa', 'summon:mistGoose': 'Invocar ganso de niebla', 'summon:mossGoat': 'Invocar cabra de musgo', 'summon:stoneOx': 'Invocar buey de piedra', 'summon:lunarMoth': 'Invocar polilla lunar', 'summon:singingToad': 'Invocar sapo cantor', 'summon:firefly': 'Invocar luciérnaga mayor', 'summon:griffin': 'Invocar grifo', 'distill:beastSalve': 'Destilar ungüento', 'distill:vigilWater': 'Destilar agua de vigilia', 'weave:robe': 'Tejer túnicas', teach: 'Dar clase', learn: 'Aprender' };
 export const PRODUCT: Record<string, string> = { wood: 'Madera', stone: 'Piedra', iron: 'Hierro', water: 'Agua', crystal: 'Cristal arcano', dust: 'Polvo de cristal', hide: 'Piel', wool: 'Lana', parchment: 'Pergamino', ink: 'Tinta arcana', quill: 'Pluma', flask: 'Frasco', salt: 'Sal', galls: 'Agallas', hay: 'Heno', moss: 'Musgo de cueva', herbs: 'Hierbas mágicas', mandrake: 'Mandrágora', moonflower: 'Flor de luna', cereal: 'Cereal', seeds: 'Semillas', flour: 'Harina', bread: 'Pan', meat: 'Carne', fish: 'Pescado', fruit: 'Fruta', vegetable: 'Verdura', mushroom: 'Setas', legume: 'Legumbre', milk: 'Leche', eggs: 'Huevos', honey: 'Miel', cheese: 'Queso', healthPotion: 'Poción de salud', focusElixir: 'Elixir de maná', growthTonic: 'Tónico de crecimiento', rune: 'Runa grabada', silk: 'Seda lunar', mucus: 'Mucosidad de sapo', fineQuill: 'Pluma de grifo', robe: 'Túnica', beastSalve: 'Ungüento de bestias', vigilWater: 'Agua de vigilia' };
 export const FOOD: Record<string, string> = { porridge: 'gachas', bread: 'pan', meat: 'carne', fish: 'pescado', fruit: 'fruta', vegetable: 'verdura', legume: 'legumbre', cheese: 'queso', eggs: 'huevos' };
+/** Variantes raras del criadero. */
+export const RARE: Record<string, string> = { emberHen: 'Gallina de brasa azul', mistGoose: 'Ganso de niebla negro', mossGoat: 'Cabra de musgo albina', stoneOx: 'Buey de mármol', lunarMoth: 'Polilla de eclipse', singingToad: 'Sapo barítono', firefly: 'Luciérnaga verde', griffin: 'Grifo blanco' };
+/** Series del libro de la escuela: nombre, de qué va y qué se gana al completarla. */
+export const SERIES: Record<string, [string, string, string]> = {
+  deeds: ['Hitos', 'Lo que se cuenta en las cenas cuando hay invitados.', 'La escuela suma 0,1 meditaciones al día para todos.'],
+  library: ['Biblioteca', 'Todos los grimorios que existen. Si uno se estropea, aquí sigue constando que lo tuvimos.', 'Se copia un 5 % más deprisa.'],
+  beasts: ['Bestiario', 'Una de cada especie, comprada, criada o invocada.', 'Las criaturas dan un 5 % más.'],
+  rare: ['Rarezas', 'Solo salen de una cría o de una invocación. Un adulto raro en el criadero multiplica por diez la probabilidad en su especie.', 'Cuatro puntos más de encanto para la escuela.'],
+  finds: ['Bosque y huerto', 'Lo que se ha recogido con las manos propias, o con las de un aprendiz.', 'Se recolecta un 5 % más.'],
+  recipes: ['Recetario', 'Cada poción hecha en casa, y cada una con cinco estrellas.', 'Se destila un 5 % más.'],
+  works: ['Obras', 'Los edificios que no estaban cuando llegamos.', 'Los edificios cuestan un 10 % menos de mantener.'],
+  world: ['Mundo', 'Las regiones donde ha estado alguien de la escuela.', 'Se vende un 2 % más caro.'],
+};
+/** Hitos: nombre, cómo se consigue y qué se escribe en el libro. */
+export const DEED: Record<string, [string, string, string]> = {
+  harvest: ['Primera cosecha', 'Cosecha un bancal del huerto.', 'Salió más de lo que cabía en los cestos.'],
+  year: ['Un año en pie', 'Llega al segundo año.', 'La peña sigue donde estaba y la escuela, encima.'],
+  decade: ['Diez años', 'Llega al undécimo año.', 'Ya hay quien dice que antes se comía mejor.'],
+  people10: ['Mesa larga', 'Reúne a diez personas en la escuela.', 'Hubo que juntar dos mesas de distinta altura.'],
+  people20: ['Dos turnos de cena', 'Reúne a veinte personas en la escuela.', 'El segundo turno se queja de lo que deja el primero.'],
+  people30: ['Nadie se sabe todos los nombres', 'Reúne a treinta personas en la escuela.', 'Se ha saludado a un mercader creyendo que era de la casa.'],
+  level2: ['Con cierto nombre', 'Sube la escuela al nivel 2.', 'En la aldea ya no nos llaman «los de arriba».'],
+  level3: ['Escuela de renombre', 'Sube la escuela al nivel 3.', 'Han venido a vernos desde otra región, y no se habían perdido.'],
+  level4: ['Entre las grandes', 'Sube la escuela al nivel 4.', 'Los rivales han dejado de mandar recuerdos.'],
+  gold: ['El arca llena', 'Reúne 50.000 de oro.', 'La tapa no cerraba y se sentaron dos aprendices encima.'],
+  trades: ['Buenos vecinos', 'Cierra 25 tratos con otras escuelas.', 'Una de ellas ya fía.'],
+  goals: ['Palabra cumplida', 'Cumple 25 metas.', 'El tablón está lleno de agujeros de clavo.'],
+  steward: ['Alguien lleva las llaves', 'Nombra a un mayordomo.', 'Faltaba la de la despensa. Apareció en la despensa.'],
+  promoted: ['Ya no es aprendiz', 'Que un aprendiz llegue a mago.', 'Pidió que dejaran de mandarle a por agua. Se está estudiando.'],
+  enlightened: ['La primera iluminación', 'Que un mago alcance la iluminación.', 'Pasó en mitad de la sopa.'],
+  enlightened5: ['Cinco iluminados', 'Que cinco magos alcancen la iluminación.', 'Se ahorra mucho en velas.'],
+  master: ['Maestría', 'Que alguien llegue a 95 en una habilidad.', 'Ahora corrige a los libros.'],
+  elder: ['Ochenta años', 'Que un mago cumpla ochenta.', 'Dijo unas palabras. Fueron muchas.'],
+  orders: ['Las cuatro especialidades', 'Ten a la vez nigromante, astrólogo, invocador y runista.', 'Se sientan cada uno en una esquina.'],
+  magister: ['Magíster de la región', 'Gana las elecciones a Magíster.', 'El discurso duró menos que el recuento.'],
+  successor: ['La torre cambia de manos', 'Que otro mago suceda al Archimago.', 'Lo primero que hizo fue contar los escalones.'],
+  original: ['Un original en casa', 'Consigue un original del librero o del baúl de la cripta.', 'Se guarda bajo llave y se enseña demasiado.'],
+  exam: ['Examen aprobado', 'Aprueba el examen de otra escuela para copiar un grimorio de nivel IV.', 'Preguntaron lo único que no se había repasado.'],
+  finery: ['Casa arreglada', 'Pon adornos en diez edificios.', 'Los aldeanos suben los domingos a mirar.'],
+  odd: ['Eso no era', 'Que del círculo salga lo que no se había llamado.', 'Cerró la puerta al irse.'],
+  mushrooms: ['Las setas de aquel día', 'Que a alguien le sienten mal las setas.', 'La cocinera sostiene que estaban buenas.'],
+};
 /** Asuntos del mayordomo y cuánta gente dedica a cada uno. */
 export const AREA: Record<Area, [string, string]> = { food: ['Comida', 'Huerto, pesca, pan y molino.'], materials: ['Materiales', 'Madera, piedra y algo de cristal.'], books: ['Libros', 'Sigue los grimorios empezados y restaura los viejos.'], crafts: ['Talleres', 'Pociones, túnicas, pergamino, tinta y frascos, con lo que haya en el almacén.'], forest: ['Bosque', 'Recolectar, menos en invierno.'], study: ['Aula', 'Aprendices que estudian y quien les enseñe.'] };
 export const STEWARD = ['Mayordomo', 'Mayordoma'];
@@ -196,6 +238,11 @@ export const LINES: Record<string, string[]> = {
   'school.founded': ['Se funda {school}. A la ceremonia asisten cinco magos y una cabra que pasaba.'],
   'school.up': ['La escuela alcanza el nivel {level}. El mantenimiento también sube.'], 'school.down': ['La escuela baja al nivel {level}. En la cena nadie ha sacado el tema.'],
   'mage.settled': ['{name} estrena ropa de trabajo.', '{name} ha dejado de esperar en la puerta: ya tiene oficio.', 'A {name} le han dado tarea y una percha con su nombre.'],
+  'album.opened': ['Se empieza el libro de la escuela. Entre papeles viejos y lo que recuerda cada uno salen {qty} apuntes.'],
+  'album.deed': ['Al libro de la escuela: {deed}. {told} Da {prestige} de prestigio.'],
+  'album.half': ['El libro de la escuela va por la mitad en «{series}». Da {prestige} de prestigio.'],
+  'album.done': ['Serie completa en el libro de la escuela: {series}. {boon} Da {prestige} de prestigio.'],
+  'album.rare': ['Ha aparecido una rareza en el criadero: {rare}. Han ido todos a verla y nadie ha cerrado la valla.'],
   'steward.named': ['{name} se encarga de repartir las tareas. Ha pedido una mesa y ha vuelto con la del comedor.', '{name} lleva desde hoy el reparto de tareas, y un manojo de llaves que no abre todo.'],
   'steward.gone': ['La escuela se ha quedado sin mayordomo. Cada cual sigue con lo último que le mandaron.'],
   'steward.guard': ['Como no aparecía nadie con autoridad, {name} se ha puesto a organizar también al resto.', '{name} lleva días sin noticias de la dirección y ha empezado a decidir.'],
@@ -301,6 +348,9 @@ export function line(e: ChronicleEntry): string {
   if (head === 'creature') d.qty ??= 1;
   if (d.kind) d.kind = CREATURE[d.kind]!;
   if (d.spell) { d.spell = SPELL[d.spell]!; d.level = ROMAN[Number(d.level)]!; }
+  if (d.rare) d.rare = low(RARE[d.rare]!);
+  if (d.deed) { const x = DEED[d.deed]!; d.deed = low(x[0]); d.told = x[2]; }
+  if (d.series) { const x = SERIES[d.series]!; d.series = low(x[0]); d.boon = x[2]; }
   if (d.skill) d.skill = APT[d.skill]!;
   if (d.upgrade) d.upgrade = low(UPGRADE[d.upgrade]![0]);
   if (d.ornament) d.ornament = low(ORNAMENT[d.ornament]!);

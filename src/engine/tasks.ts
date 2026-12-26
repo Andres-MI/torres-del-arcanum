@@ -1,8 +1,8 @@
 /** Ejecución de las tareas de una franja (§6-§10). */
 import type { GameState, Mage, Task, TaskKind } from '../shared/types.ts';
 import { B, CREATURES, CROPS, GATHERING, RECIPES, REGIONS, SEASONS, SPELLS, TASKS } from './data.ts';
-import { SLOTS, add, chance, clamp, dayOf, freeRoom, hasBook, levelOf, log, moonOf, perk, random, seasonOf, spell, take, usable, whole } from './core.ts';
-import { addCreature, tend } from './herd.ts';
+import { SLOTS, add, boon, chance, clamp, dayOf, freeRoom, hasBook, levelOf, log, moonOf, perk, random, seasonOf, spell, take, usable, whole } from './core.ts';
+import { addCreature, maybeRare, tend } from './herd.ts';
 import { aptitude, bonus, factor, knack } from './persona.ts';
 import { canWork, effort, focusFactor, maxHealth, train } from './mages.ts';
 
@@ -81,7 +81,7 @@ function perform(s: GameState, m: Mage, t: Task, k: number, gatherers: number, d
 function produce(s: GameState, m: Mage, t: Task, k: number, product: string): boolean {
   const def = TASKS[t.kind], r = RECIPES[product]!;
   if (r.erudition && m.skills.erudition < r.erudition) return false;
-  let amount = r.out * effort(m, def.skill!) * k * buildingBonus(s, def.building);
+  let amount = r.out * effort(m, def.skill!) * k * buildingBonus(s, def.building) * (t.kind === 'distill' ? 1 + boon(s, 'recipes') : 1);
   const needs = r.alt && Object.entries(r.alt).every(([p, q]) => usable(s, p) >= q) ? r.alt : r.in;
   if (needs) {
     // Con pocos ingredientes se hace solo la parte que dan de sí.
@@ -94,6 +94,7 @@ function produce(s: GameState, m: Mage, t: Task, k: number, product: string): bo
   // El filtro sube una estrella a parte de las pociones.
   const fine = stars && stars < 5 ? Math.min(n, whole(s, 'filter', n * perk(s, 'laboratory', 'stars'))) : 0;
   if (fine) add(s, product, fine, stars + 1);
+  if (n && stars) s.tally[`stars.${product}`] = Math.max(s.tally[`stars.${product}`] ?? 0, fine ? stars + 1 : stars);
   if (n) { if (n > fine) add(s, product, n - fine, stars); s.tally[`make.${product}`] = (s.tally[`make.${product}`] ?? 0) + n; }
   return true;
 }
@@ -107,7 +108,7 @@ function summon(s: GameState, m: Mage, kind: string, k: number): boolean {
   const n = Math.min(whole(s, `summon.${kind}`, (a.summonValue / def.price) * effort(m, 'talent') * k * buildingBonus(s, 'summoningCircle')), freeRoom(s, kind));
   for (let i = 0; i < n && cost.every(([p, q]) => usable(s, p) >= q); i++) {
     for (const [p, q] of cost) take(s, p, q);
-    addCreature(s, kind, chance(s, 0.5) ? 'f' : 'm', day - def.adult, { fedToday: true });
+    maybeRare(s, addCreature(s, kind, chance(s, 0.5) ? 'f' : 'm', day - def.adult, { fedToday: true }));
     log(s, 2, 'summon.done', { name: m.name, kind });
   }
   return true;
@@ -123,7 +124,7 @@ function necromancy(s: GameState, m: Mage, k: number): boolean {
 
 function gather(s: GameState, m: Mage, k: number, gatherers: number): boolean {
   const g = B.gather, day = dayOf(s), season = seasonOf(day), i = SEASONS.indexOf(season), moon = moonOf(day);
-  const finds = g.base * effort(m, 'dexterity') * k * (s.forest / 100);
+  const finds = g.base * effort(m, 'dexterity') * k * (s.forest / 100) * (1 + boon(s, 'finds'));
   const n = Math.floor(finds) + (chance(s, finds % 1) ? 1 : 0);
   const table = GATHERING.filter((f) => f.weights[i]! > 0 && (!f.moon || f.moon === moon));
   const sum = table.reduce((a, f) => a + f.weights[i]!, 0);
@@ -131,7 +132,7 @@ function gather(s: GameState, m: Mage, k: number, gatherers: number): boolean {
     let r = random(s) * sum;
     const f = table.find((x) => (r -= x.weights[i]!) < 0) ?? table[0]!;
     const q = whole(s, `gather.${f.product}`, f.amount ?? 1);
-    if (q) add(s, f.product, q);
+    if (q) { add(s, f.product, q); s.tally[`find.${f.product}`] = (s.tally[`find.${f.product}`] ?? 0) + q; }
     if (f.moon) log(s, 2, 'gather.rare', { name: m.name, product: f.product });
   }
   s.forest = Math.max(g.min, s.forest - g.drain);
@@ -174,6 +175,7 @@ function garden(s: GameState, m: Mage, k: number, arg?: string): boolean {
     const seeds = Math.round(qty * (crop.seedShare ?? 0));
     if (seeds) add(s, 'seeds', seeds);
     const kept = add(s, p.crop!, qty - seeds);
+    s.tally[`crop.${p.crop}`] = (s.tally[`crop.${p.crop}`] ?? 0) + 1;
     log(s, 2, 'garden.harvest', { product: p.crop!, qty: kept });
     Object.assign(p, { phase: 'empty', progress: 0, days: 0, cared: 0, bonus: 0 });
   }
@@ -205,7 +207,7 @@ function copy(s: GameState, m: Mage, arg: string, k: number, desk: number): bool
   // En la Vigilia, cada luciérnaga mayor alumbra un escritorio.
   const light = s.tick % SLOTS === 3 && desk < s.creatures.filter((k) => k.kind === 'firefly' && dayOf(s) - k.born >= CREATURES.firefly!.adult).length ? 1 + B.school.firefly : 1;
   const total = c.pages[level - 1]!, left = total - (book?.pages ?? 0);
-  let pages = Math.min(left, c.pagesPerSlot * effort(m, 'talent') * k * buildingBonus(s, 'library') * script * light);
+  let pages = Math.min(left, c.pagesPerSlot * effort(m, 'talent') * k * buildingBonus(s, 'library') * script * light * (1 + boon(s, 'library')));
   for (const p of ['parchment', 'ink', 'quill'] as const) pages = Math.min(pages, (usable(s, p) / c[p]) * c.perPages);
   if (pages <= 1e-6) return false;
   for (const p of ['parchment', 'ink', 'quill'] as const) take(s, p, (pages / c.perPages) * c[p]);
