@@ -1,10 +1,10 @@
 /** Viajes de magos a otras escuelas: ida, estancia y vuelta (§8.1, §12). */
 import type { GameState, Mage } from '../shared/types.ts';
 import { B, CREATURES, PRODUCTS, REGIONS } from './data.ts';
-import { chance, clamp, dayOf, hasBook, levelOf, log, take, usable } from './core.ts';
+import { add, chance, clamp, dayOf, hasBook, levelOf, log, take, usable } from './core.ts';
 import { effort, train } from './mages.ts';
 import { canCopy, scriptFactor } from './tasks.ts';
-import { booksOf, copyFee, daysTo, mood, rivalOf } from './world.ts';
+import { booksOf, copyFee, daysTo, examOdds, isMaster, mood, rivalOf } from './world.ts';
 
 const MATERIAL = ['parchment', 'ink', 'quill'] as const;
 /** Grifos adultos que no están ya de viaje. */
@@ -33,13 +33,14 @@ export function travelError(s: GameState, p: Plan): string | null {
   const [id, n] = (p.book ?? '').split(':'), level = Number(n);
   if (!id || !booksOf(r).includes(p.book!)) return 'bad-argument';
   if (r.permitUntil <= dayOf(s)) return 'no-permit';
+  if (isMaster(p.book!) && r.attitude < B.travel.masterMood) return 'needs-friends';
   if (!levelOf(s, 'library')) return 'missing-building';
   if (hasBook(s, id, level)) return 'have-book';
   if (s.mages.some((x) => x.trip?.book === p.book)) return 'already-copying';
   if (level > 1 && !hasBook(s, id, level - 1)) return 'needs-previous';
   if (!canCopy(m, level)) return 'low-skill';
   if (!s.books.some((b) => b.spell === id && b.level === level) && s.books.length >= B.capacity.library * levelOf(s, 'library')) return 'no-room';
-  if (s.gold < copyFee(r)) return 'cannot-afford';
+  if (s.gold < copyFee(r, p.book)) return 'cannot-afford';
   return Object.entries(packFor(s, p.book!)).some(([k, q]) => usable(s, k) < q) ? 'not-enough' : null;
 }
 export function depart(s: GameState, p: Plan): void {
@@ -54,7 +55,7 @@ export function depart(s: GameState, p: Plan): void {
   let paper = 0;
   if (p.purpose === 'copy') {
     paper = pagesLeft(s, p.book!); for (const [k, q] of Object.entries(packFor(s, p.book!))) take(s, k, q);
-    s.gold -= copyFee(r); mood(r, 3);
+    s.gold -= copyFee(r, p.book); mood(r, 3);
   }
   m.trip = { rival: r.id, purpose: p.purpose, ...(p.book && p.purpose === 'copy' ? { book: p.book } : {}), griffin: !!p.griffin, phase: 'out', daysLeft: days, days, rations, paper, pages: 0 };
   log(s, 2, `trip.out.${p.purpose}`, { name: m.name, rivalKind: r.kind, place: r.place });
@@ -69,6 +70,16 @@ export function journey(s: GameState, m: Mage): boolean {
       log(s, 2, 'trip.visit', { name: m.name, rivalKind: r.kind, place: r.place });
       t.phase = 'back'; t.daysLeft = t.days; return true;
     }
+    // El nivel IV no se presta a cualquiera: antes hay examen, salvo que ya se tenga una parte copiada.
+    if (t.book && isMaster(t.book) && !t.examined) {
+      const [spell, n] = t.book.split(':') as [string, string], level = Number(n), data = { name: m.name, spell, level, rivalKind: r.kind, place: r.place };
+      t.examined = true;
+      if (pagesLeft(s, t.book) >= B.copy.pages[level - 1]! && !chance(s, examOdds(m))) {
+        log(s, 3, 'trip.exam.no', data);
+        m.skills.erudition = clamp(m.skills.erudition + 1, 0, 100); t.unused = t.paper; t.paper = 0; t.phase = 'back'; t.daysLeft = t.days; return true;
+      }
+      log(s, 3, 'trip.exam.yes', data);
+    }
     const script = scriptFactor(s, m, REGIONS[r.region]!.script);
     for (let i = 0; i < 4 && t.paper > 0; i++) { const n = Math.min(t.paper, B.copy.pagesPerSlot * effort(m, 'talent') * script); t.paper -= n; t.pages += n; train(m, 'copy', 'talent'); }
     if (t.paper <= 1e-6) { t.phase = 'back'; t.daysLeft = t.days; }
@@ -80,6 +91,8 @@ export function journey(s: GameState, m: Mage): boolean {
   if (--t.daysLeft > 0) return fed;
   if (t.phase === 'out') { t.phase = 'stay'; return fed; }
   delete m.trip;
+  // Suspendió: devuelve al almacén el material sin usar.
+  if (t.unused) for (const p of MATERIAL) add(s, p, Math.floor((t.unused / B.copy.perPages) * B.copy[p]));
   if (t.book && t.pages > 0) {
     const [id, n] = t.book.split(':') as [string, string], level = Number(n), full = B.copy.pages[level - 1]!;
     let book = s.books.find((x) => x.spell === id && x.level === level);

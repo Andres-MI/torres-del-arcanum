@@ -16,14 +16,17 @@ En Ajustes hay un modo de prueba que adelanta el tiempo.
 |---|---|
 | `npm test` | Pruebas del motor y de los colores |
 | `npm run sim -- 5 3` | Simula 5 años con 3 partidas por orientación |
-| `npm run build` | Genera la versión web en `dist/` |
+| `npm run build` | Genera la versión web en `dist/`, instalable y sin conexión |
+| `npm run android` | Genera la app de prueba en `android/app/build/outputs/apk/debug/` (pide JDK 21 y el SDK de Android 36) |
+| `npm run icons` | Rehace los iconos a partir del plano |
 
 ## Plataformas
-Web para móvil y escritorio; instalable (PWA) más adelante. Un jugador.
+App de Android y web instalable (PWA) para móvil y escritorio. Un jugador. Los avisos solo existen en la app.
 
 ## Stack
 - TypeScript
 - Motor de simulación determinista, sin dependencias (`src/engine`)
 - React + Vite
 - Guardado local en IndexedDB
+- Capacitor para la app de Android
 - Vitest y Playwright

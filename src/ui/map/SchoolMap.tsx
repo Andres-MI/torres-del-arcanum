@@ -14,6 +14,8 @@ const spot = (p: Place, sites: Record<string, number>) => {
   const l = lotAt(p, at); return css(...project(l.x + l.w / 2, l.y + l.d / 2, l.h / 2));
 };
 
+/** Último dibujo, para no repetirlo al volver a esta pantalla. */
+let last: { key: string; map: ReturnType<typeof draw> } | undefined;
 /** Lo que se toca: un lugar o el número de una parcela libre. */
 export type Hit = Place | number;
 export function SchoolMap({ s, at, onOpen, placing }: { s: GameState; at: Partial<Record<Place, Mage[]>>; onOpen: (p: Hit) => void; placing: boolean }) {
@@ -29,7 +31,9 @@ export function SchoolMap({ s, at, onOpen, placing }: { s: GameState; at: Partia
   const key = JSON.stringify(view);
   // El dibujo tarda: se hace después de pintar la pantalla para no bloquearla.
   useEffect(() => {
-    const id = setTimeout(() => { const map = draw(JSON.parse(key) as View); places.current = map.places; ref.current?.getContext('2d')!.putImageData(new ImageData(map.rgba, W, H), 0, 0); }, 30);
+    const show = () => { places.current = last!.map.places; ref.current?.getContext('2d')!.putImageData(new ImageData(last!.map.rgba, W, H), 0, 0); };
+    if (last?.key === key) { show(); return; }
+    const id = setTimeout(() => { last = { key, map: draw(JSON.parse(key) as View) }; show(); }, 30);
     return () => clearTimeout(id);
   }, [key]);
   // En el móvil el plano se ve ampliado y se arrastra: empieza centrado.

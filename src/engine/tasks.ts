@@ -2,7 +2,8 @@
 import type { GameState, Mage, Task } from '../shared/types.ts';
 import { B, CREATURES, CROPS, GATHERING, RECIPES, REGIONS, SEASONS, SPELLS, TASKS } from './data.ts';
 import { SLOTS, add, chance, clamp, dayOf, freeRoom, hasBook, levelOf, log, moonOf, random, seasonOf, spell, take, usable, whole } from './core.ts';
-import { canWork, effort, focusFactor, healthFactor, maxHealth, skillFactor, train } from './mages.ts';
+import { addCreature, tend } from './herd.ts';
+import { canWork, effort, focusFactor, maxHealth, train } from './mages.ts';
 
 const buildingBonus = (s: GameState, id: string | undefined): number => 1 + B.building.bonus * (Math.max(1, id ? levelOf(s, id) : 1) - 1);
 
@@ -14,7 +15,8 @@ export function taskError(s: GameState, m: Mage, t: Task): string | null {
   if (m.rank === 'apprentice' && !def.apprentice) return 'not-for-apprentices';
   if (m.rank === 'archmage' && t.kind === 'copy') return 'archmage-cannot-copy';
   if (def.specialty && m.specialty !== def.specialty) return 'needs-specialist';
-  if (def.building && levelOf(s, def.building) < 1) return 'missing-building';
+  // Los grifos también se cuidan, aunque no haya criadero.
+  if (def.building && levelOf(s, def.building) < 1 && !(t.kind === 'tend' && levelOf(s, 'stable'))) return 'missing-building';
   if (def.args && !def.args.includes(t.arg ?? '')) return 'bad-argument';
   if (t.kind === 'copy') {
     const [id, n] = (t.arg ?? '').split(':'), level = Number(n);
@@ -93,7 +95,7 @@ function summon(s: GameState, m: Mage, kind: string): boolean {
   const n = Math.min(whole(s, `summon.${kind}`, (a.summonValue / def.price) * effort(m, 'talent') * buildingBonus(s, 'summoningCircle')), freeRoom(s, kind));
   for (let i = 0; i < n && cost.every(([p, q]) => usable(s, p) >= q); i++) {
     for (const [p, q] of cost) take(s, p, q);
-    s.creatures.push({ id: s.nextId++, kind, sex: chance(s, 0.5) ? 'f' : 'm', born: day - def.adult, hungry: 0, lastBirth: day, fedToday: true });
+    addCreature(s, kind, chance(s, 0.5) ? 'f' : 'm', day - def.adult, { fedToday: true });
     log(s, 2, 'summon.done', { name: m.name, kind });
   }
   return true;
@@ -166,22 +168,6 @@ function garden(s: GameState, m: Mage, arg?: string): boolean {
   return true;
 }
 
-/** Fuera de Cénit solo se hace compañía a los animales; en Cénit comen (§9.1). */
-function tend(s: GameState, m: Mage): boolean {
-  if (!s.creatures.length) return false;
-  if (s.tick % SLOTS !== 1) return true;
-  let left = Math.floor(B.creatures.perKeeper * skillFactor(m.skills.dexterity, m.skills.dexterity) * healthFactor(m));
-  for (const c of [...s.creatures].sort((a, b) => b.hungry - a.hungry || a.id - b.id)) {
-    if (!left) break;
-    if (c.fedToday) continue;
-    const feed = Object.entries(CREATURES[c.kind]!.feed);
-    if (!feed.every(([p, q]) => usable(s, p) >= q)) continue;
-    feed.forEach(([p, q]) => take(s, p, q));
-    c.fedToday = true; left--;
-  }
-  return true;
-}
-
 /** Aprender: todas las habilidades, hasta 5 menos que el mejor maestro presente, o 40 sin maestro (§5.2). */
 function learn(m: Mage, teachers: Mage[]): void {
   const c = B.school;
@@ -193,9 +179,9 @@ function learn(m: Mage, teachers: Mage[]): void {
 /** Velocidad al copiar de otra escritura (§8.1). */
 export const scriptFactor = (s: GameState, m: Mage, source: string): number =>
   m.script === source ? 1 : 0.3 + (0.7 * clamp(m.skills.scripts + 10 * spell(s, 'tongues'), 0, 100)) / 100;
-/** Los niveles altos no se copian de memoria: el original está en otra escuela. */
+/** Los niveles altos no se copian de memoria: el original está en otra escuela. El IV no sale nunca de la suya. */
 export const mustTravel = (s: GameState, id: string, level: number): boolean =>
-  level >= B.travel.foreignFrom && !s.books.some((b) => b.spell === id && b.level === level);
+  level >= B.travel.masterFrom || (level >= B.travel.foreignFrom && !s.originals.includes(`${id}:${level}`) && !s.books.some((b) => b.spell === id && b.level === level));
 
 function copy(s: GameState, m: Mage, arg: string, desk: number): boolean {
   const c = B.copy, [id, n] = arg.split(':') as [string, string], level = Number(n);

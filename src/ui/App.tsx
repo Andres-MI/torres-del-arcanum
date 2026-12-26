@@ -4,6 +4,7 @@ import { advance, apply, newGame, pendingTicks, upgrade } from '../engine/game.t
 import { dateOf, seasonOf, moonOf, dayOf } from '../engine/core.ts';
 import { ERROR, MONTHS, MOON, SEASON, SLOTS } from './es.ts';
 import { erase, load, store, type Save } from './save.ts';
+import { onBack, planAlerts } from './native.ts';
 import { Home } from './screens/Home.tsx';
 import { Mages } from './screens/Mages.tsx';
 import { Works } from './screens/Works.tsx';
@@ -45,11 +46,15 @@ export function App() {
   const [reading, setReading] = useState(false);
   const [placing, setPlacing] = useState<string | null>(null);
   const [toast, setToast] = useState('');
-  const ref = useRef(save);
+  const ref = useRef(save), plan = useRef<ReturnType<typeof setTimeout>>(undefined);
   const put = useCallback((v: Save) => {
     ref.current = v; setSave(v);
     store(v).catch(() => setToast('No se pudo guardar la partida en este dispositivo.'));
+    // Los avisos se rehacen al dejar de tocar cosas: cada orden cambia lo que va a pasar.
+    clearTimeout(plan.current); plan.current = setTimeout(() => void planAlerts(v).catch(() => {}), 2000);
   }, []);
+  const where = useRef(tab); where.current = tab;
+  useEffect(() => onBack(() => { if (where.current === 'home') return false; setPlacing(null); setTab('home'); return true; }), []);
 
   useEffect(() => {
     load().then((v) => {
@@ -80,7 +85,7 @@ export function App() {
 
   if (save === undefined) return null;
   const message = <div role="status" className="toast" hidden={!toast}>{toast}</div>;
-  const begin = (state: GameState) => { put({ state, realMs: Date.now(), seenTick: state.tick }); setTab('home'); };
+  const begin = (state: GameState) => { put({ state, realMs: Date.now(), seenTick: Math.max(1, state.tick) }); setTab('home'); };
   if (save === null) return <>{message}<Start onStart={(o) => begin(newGame({ ...o, seed: crypto.getRandomValues(new Int32Array(1))[0]! }))} /></>;
 
   const s = save.state, d = dateOf(s.tick), day = dayOf(s);
@@ -90,7 +95,7 @@ export function App() {
     put({ ...ref.current!, state });
     return true;
   };
-  const go = (t: Tab) => { setTab(t); setPlacing(null); };
+  const go = (t: Tab) => { setTab(t); setPlacing(null); window.scrollTo(0, 0); };
   const game: Game = { s, act, go, place: (b) => { setPlacing(b); setTab('home'); window.scrollTo(0, 0); } };
   const closeChronicle = () => { setReading(false); put({ ...ref.current!, seenTick: ref.current!.state.tick }); };
   const skip = (ticks: number) => {
@@ -115,7 +120,7 @@ export function App() {
         {tab === 'land' && <Land {...game} />}
         {tab === 'library' && <Library {...game} />}
         {tab === 'world' && <World {...game} />}
-        {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
+        {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onAlerts={() => void planAlerts(ref.current!)} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
       </main>
       <nav>{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
       {reading && <Chronicle s={s} since={save.seenTick} onClose={closeChronicle} />}

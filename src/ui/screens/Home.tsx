@@ -7,7 +7,7 @@ import { upkeepOf } from '../../engine/daily.ts';
 import { bookFor, buildCost, needsSite } from '../../engine/game.ts';
 import { B, BUILDINGS, PRODUCTS } from '../../engine/data.ts';
 import { EVENTS } from '../../engine/events.ts';
-import { BUILDING, EVENT, OUTSIDE, line, taskName } from '../es.ts';
+import { BUILDING, EVENT, OUTSIDE, SPELL, line, taskName } from '../es.ts';
 import type { Place } from '../map/draw.ts';
 import { SchoolMap, type Hit } from '../map/SchoolMap.tsx';
 import { Figure } from '../sprites/Figure.tsx';
@@ -39,6 +39,8 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
   if (idle) notes.push([idle === 1 ? 'Un mago no tiene ninguna tarea.' : `${idle} magos no tienen ninguna tarea.`, 'mages']);
   if (foodDays < 7) notes.push([`Queda comida para ${foodDays} ${foodDays === 1 ? 'día' : 'días'}.`, 'stores']);
   if (hungry) notes.push([`${hungry} criaturas sin comer. A los 3 días mueren.`, 'land']);
+  const sickBeasts = s.creatures.filter((c) => c.ill !== undefined).length;
+  if (sickBeasts) notes.push([sickBeasts === 1 ? 'Hay una criatura enferma.' : `Hay ${sickBeasts} criaturas enfermas.`, 'land']);
   if (ill) notes.push([ill === 1 ? 'Hay un mago enfermo.' : `Hay ${ill} magos enfermos.`, 'mages']);
   if (isLent(day)) notes.push(['Cuaresma: quien come carne pierde maná. Vale pescado o legumbre.', 'stores']);
   if (s.offices[s.region]!.election !== null) notes.push(['Hay elecciones a Magíster.', 'world']);
@@ -47,8 +49,8 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
   const ev = s.event && EVENT[s.event.kind]!, who = s.mages.find((m) => m.id === s.event?.mageId)?.name ?? 'Alguien';
   return (
     <>
-      {ev && <section className="event"><h2>{ev.title}</h2><p>{ev.text.replace('{name}', who)}</p>
-        <div className="row">{ev.options.map((o, i) => { const can = EVENTS[s.event!.kind]!.options[i]!.can; return <button key={o} disabled={!!can && !can(s)} onClick={() => act({ type: 'resolveEvent', option: i })}>{o}</button>; })}</div></section>}
+      {ev && <section className="event"><h2>{ev.title}</h2><p>{ev.text.replace('{name}', who).replace('{spell}', SPELL[s.event!.spell ?? ''] ?? '')}</p>
+        <div className="row">{ev.options.map((o, i) => { const can = EVENTS[s.event!.kind]!.options[i]!.can; return <button key={o} disabled={!!can && !can(s)} onClick={() => act({ type: 'resolveEvent', option: i })}>{o.replace('{name}', who)}</button>; })}</div></section>}
       {s.successionBy !== null && <section className="event"><h2>La torre está vacía</h2><p>Hay que elegir quién dirige la escuela. Si no, lo hará quien tenga más Presencia.</p>
         <div className="row">{s.mages.filter((m) => m.rank === 'mage').map((m) => <button key={m.id} onClick={() => act({ type: 'chooseArchmage', mageId: m.id })}>{m.name} ({Math.round(m.skills.presence)})</button>)}</div></section>}
       {!s.mages.length && <section className="event"><h2>No queda nadie</h2><p>La escuela está en silencio. En Ajustes puedes fundar otra.</p></section>}

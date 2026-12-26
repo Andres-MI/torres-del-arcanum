@@ -6,9 +6,10 @@ import { createMage, crown, maxHealth } from './mages.ts';
 import { runSlot, taskError } from './tasks.ts';
 import { closeDay, newPlot } from './daily.ts';
 import { resolve } from './events.ts';
+import { addCreature, worth } from './herd.ts';
 import { updateScore } from './score.ts';
 import { depart, travelError } from './travel.ts';
-import { PLAYER, buyPrice, canStand, createWorld, dealt, letterCost, letterDays, mood, offersOf, rivalOf, sellPrice, taxOf, vacate } from './world.ts';
+import { PLAYER, buyPrice, canStand, hide, createWorld, dealt, letterCost, letterDays, mood, offersOf, rivalOf, sellPrice, taxOf, vacate } from './world.ts';
 export { buyPrice, sellPrice };
 
 export type NewGame = { school: string; seed: number; orientation: Orientation; region?: string };
@@ -23,7 +24,7 @@ export const needsSite = (s: GameState, id: string): boolean => id !== 'garden' 
 export function newGame({ school, seed, orientation, region = 'castile-aragon' }: NewGame): GameState {
   const s: GameState = {
     version: 1, seed, rng: seed | 0, tick: 0, nextId: 1, school, region, orientation, gold: B.start.gold,
-    mages: [], graves: [], store: {}, carry: {}, buildings: {}, plots: [newPlot()], creatures: [], separated: [], books: [],
+    mages: [], graves: [], store: {}, carry: {}, buildings: {}, plots: [newPlot()], creatures: [], separated: [], books: [], originals: [],
     forest: 100, villagers: 0, tithePenaltyUntil: 0, guards: B.guards.count,
     event: null, lastEventDay: 0, lastVillageDay: 0, lastRecruitDay: 0, recruitBlockedUntil: 0, successionBy: null,
     sites: {}, rivals: [], offices: {}, letters: [], fair: null, glut: {}, candidate: false, ballot: null, lastApprenticeDay: 0,
@@ -52,7 +53,7 @@ export function newGame({ school, seed, orientation, region = 'castile-aragon' }
   } else {
     build('pens');
     const herd = (kind: string, females: number, males: number) => {
-      for (let i = 0; i < females + males; i++) s.creatures.push({ id: s.nextId++, kind, sex: i < females ? 'f' : 'm', born: -CREATURES[kind]!.adult, hungry: 0, lastBirth: 0, fedToday: false });
+      for (let i = 0; i < females + males; i++) addCreature(s, kind, i < females ? 'f' : 'm', -CREATURES[kind]!.adult);
     };
     herd('emberHen', 5, 1); herd('mossGoat', 1, 1);
     add(s, 'seeds', 200); add(s, 'hay', 120);
@@ -101,6 +102,10 @@ export function upgrade(s: GameState): GameState {
     Object.assign(s, { rivals: [], offices: {}, letters: [], fair: null, glut: {}, candidate: false, ballot: null, lastApprenticeDay: day });
     createWorld(s);
   }
+  s.originals ??= [];
+  if (s.rivals.some((r) => !r.treasure)) hide(s);
+  // Las criaturas de antes no tenían edad de morir: ninguna empieza pasada la mitad de su vida.
+  for (const c of s.creatures) if (c.life === undefined) { const life = CREATURES[c.kind]!.life; Object.assign(c, { health: 100, care: 0.5, touch: 0, life, worn: Math.min(day - c.born, life / 2) }); }
   return s;
 }
 const creatureFor = (s: GameState, id: number) => s.creatures.find((c) => c.id === id);
@@ -174,7 +179,7 @@ function run(s: GameState, c: Command): string | null {
       if (freeRoom(s, c.kind) < 1) return 'no-pen-room';
       if (s.gold < def.price) return 'cannot-afford';
       s.gold -= def.price;
-      s.creatures.push({ id: s.nextId++, kind: c.kind, sex: c.sex, born: day - def.adult, hungry: 0, lastBirth: day, fedToday: false });
+      addCreature(s, c.kind, c.sex, day - def.adult);
       return null;
     }
     case 'sellCreature': case 'slaughter': {
@@ -184,7 +189,7 @@ function run(s: GameState, c: Command): string | null {
       if (c.type === 'slaughter' && !adult) return 'too-young';
       s.creatures.splice(s.creatures.indexOf(k), 1);
       if (c.type === 'slaughter') for (const [p, q] of Object.entries(def.slaughter)) add(s, p, q);
-      else s.gold += Math.floor(def.price * B.market.sell * (adult ? 1 : 0.5));
+      else s.gold += worth(s, k);
       return null;
     }
     case 'separate':
@@ -196,7 +201,7 @@ function run(s: GameState, c: Command): string | null {
       if (c.potion === 'growthTonic' ? p?.phase !== 'growing' : c.potion === 'beastSalve' ? !k : !['healthPotion', 'focusElixir', 'vigilWater'].includes(c.potion) || !m) return 'bad-argument';
       if (!take(s, c.potion, 1)) return 'not-enough';
       if (c.potion === 'growthTonic') p!.bonus += 0.1;
-      else if (c.potion === 'beastSalve') k!.hungry = -3;
+      else if (c.potion === 'beastSalve') { k!.hungry = Math.min(k!.hungry, 0) - 3; k!.health = Math.min(100, k!.health + 40); delete k!.ill; }
       else if (c.potion === 'vigilWater') { m!.fasting = day; m!.health -= 5; }
       else if (c.potion === 'healthPotion') m!.health = Math.min(maxHealth(m!, day), m!.health + 20);
       else m!.focus = Math.max(m!.focus, Math.min(B.focus.cap, m!.focus + 15));

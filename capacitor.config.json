@@ -1,0 +1,10 @@
+{
+  "appId": "com.torresdelarcanum.app",
+  "appName": "Torres del Arcanum",
+  "webDir": "dist",
+  "backgroundColor": "#2a2150",
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DARK" },
+    "LocalNotifications": { "smallIcon": "ic_stat_torre", "iconColor": "#a62a33" }
+  }
+}

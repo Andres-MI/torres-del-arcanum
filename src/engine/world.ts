@@ -1,5 +1,5 @@
 /** El mundo fuera de la escuela: regiones, escuelas rivales, precios, cartas y Magísteres (§14, §16, §18). */
-import type { GameState, Letter, Office, Rival, RivalKind } from '../shared/types.ts';
+import type { GameState, Letter, Mage, Office, Rival, RivalKind } from '../shared/types.ts';
 import { B, NAMES, PRODUCTS, REGIONS, SPELLS } from './data.ts';
 import { YEAR, archmage, chance, clamp, dayOf, int, levelOf, log, pick, random, seasonOf } from './core.ts';
 
@@ -26,18 +26,35 @@ export const daysTo = (s: GameState, region: string, griffin = false): number =>
 // --- Escuelas rivales ---
 export const rivalOf = (s: GameState, id: number): Rival | undefined => s.rivals.find((r) => r.id === id);
 export const inRegion = (s: GameState, region: string): Rival[] => s.rivals.filter((r) => r.region === region).sort((a, b) => b.score - a.score);
-/** Grimorios que tiene: primero los que le gustan, y más cuantos más puntos haya llegado a tener. */
+/** Grimorios que tiene: primero los que le gustan, y más cuantos más puntos haya llegado a tener. Del nivel III solo hay algunos en cada región; el IV es de quien lo guarda. */
 export function booksOf(r: Rival): string[] {
-  const all = r.shelf.flatMap((id, i) => Array.from({ length: SPELLS[id]!.levels }, (_, n) => ({ key: `${id}:${n + 1}`, rank: n * 3 + i })));
-  return all.sort((a, b) => a.rank - b.rank).slice(0, r.known).map((b) => b.key);
+  const thirds = REGIONS[r.region]!.thirds;
+  const all = r.shelf.flatMap((id, i) => Array.from({ length: Math.min(SPELLS[id]!.levels, thirds.includes(id) ? 3 : 2) }, (_, n) => ({ key: `${id}:${n + 1}`, rank: n * 3 + i })));
+  return [...new Set([...r.treasure, ...all.sort((a, b) => a.rank - b.rank).slice(0, r.known).map((b) => b.key)])];
 }
+/** Reparte los originales: cada nivel III de una región, en una de sus cuatro primeras escuelas; cada IV, en la primera de dos regiones que no son la nuestra. */
+export function hide(s: GameState): void {
+  for (const r of s.rivals) r.treasure = [];
+  for (const region in REGIONS) for (const id of REGIONS[region]!.thirds) pick(s, inRegion(s, region).slice(0, 4)).treasure.push(`${id}:3`);
+  const masters = Object.keys(SPELLS).filter((id) => SPELLS[id]!.levels >= B.travel.masterFrom), far = Object.keys(REGIONS).filter((r) => r !== s.region);
+  let bag: string[] = [];
+  for (let copy = 0; copy < 2; copy++) for (const id of masters) {
+    const key = `${id}:4`, used = far.filter((r) => inRegion(s, r)[0]!.treasure.includes(key));
+    if (!bag.some((r) => !used.includes(r))) bag.push(...far);
+    const region = pick(s, bag.filter((r) => !used.includes(r)));
+    bag = bag.filter((_, i) => i !== bag.indexOf(region));
+    inRegion(s, region)[0]!.treasure.push(key);
+  }
+}
+/** Escuelas que tienen un grimorio, las más cercanas primero. */
+export const holders = (s: GameState, key: string): Rival[] => s.rivals.filter((r) => booksOf(r).includes(key)).sort((a, b) => hops(s.region, a.region) - hops(s.region, b.region) || b.attitude - a.attitude);
 const knows = (score: number) => 4 + Math.floor(score / 700_000);
 
 function found(s: GameState, region: string, score: number): Rival {
   const taken = s.rivals.filter((r) => r.region === region).map((r) => r.place), kind = pick(s, KINDS), loves = TRADE[kind].loves;
   const free = NAMES[region]!.places.filter((p) => !taken.includes(p) && !s.school.includes(p));
   const shelf = Object.keys(SPELLS).map((id) => ({ id, w: random(s) + (loves.includes(id) ? 0 : 1) })).sort((a, b) => a.w - b.w).map((x) => x.id);
-  const r: Rival = { id: s.nextId++, place: pick(s, free), region, kind, ambition: random(s), attitude: 50, momentum: random(s) * 0.8 + 0.2, score, known: knows(score), shelf, stock: {}, permitUntil: 0, promised: false, dealt: -99 };
+  const r: Rival = { id: s.nextId++, place: pick(s, free), region, kind, ambition: random(s), attitude: 50, momentum: random(s) * 0.8 + 0.2, score, known: knows(score), shelf, stock: {}, permitUntil: 0, promised: false, dealt: -99, treasure: [] };
   for (const p of TRADE[kind].makes) r.stock[p] = int(s, 5, 25);
   for (const p of TRADE[kind].needs) r.stock[p] = -int(s, 5, 25);
   s.rivals.push(r);
@@ -50,6 +67,7 @@ export function createWorld(s: GameState): void {
     const boss = inRegion(s, region)[int(s, 0, 1)]!;
     s.offices[region] = { holder: boss.id, popularity: int(s, 40, 70), tax: int(s, 3, 9), treasury: int(s, 1000, 4000), election: null };
   }
+  hide(s);
 }
 export const mood = (r: Rival, d: number): void => { r.attitude = clamp(r.attitude + d, 0, 100); };
 
@@ -64,7 +82,7 @@ function grow(s: GameState): void {
     for (const p of t.needs) r.stock[p] = Math.max(-60 * size, (r.stock[p] ?? 0) - random(s) * 1.5 * size * Math.min(1, 12 / PRODUCTS[p]!.price));
     if (day % 7 === 0) mood(r, clamp(50 - r.attitude, -1, 1));
     const peers = s.rivals.filter((x) => x.region === r.region).length;
-    if (r.score < w.closeBelow && r.momentum < 0 && peers > w.min && s.offices[r.region]!.holder !== r.id && !s.mages.some((m) => m.trip?.rival === r.id) && chance(s, 0.004)) {
+    if (r.score < w.closeBelow && !r.treasure.length && r.momentum < 0 && peers > w.min && s.offices[r.region]!.holder !== r.id && !s.mages.some((m) => m.trip?.rival === r.id) && chance(s, 0.004)) {
       s.rivals.splice(s.rivals.indexOf(r), 1); s.letters = s.letters.filter((l) => l.rival !== r.id);
       if (r.region === s.region) log(s, 2, 'world.closed', { rivalKind: r.kind, place: r.place });
     }
@@ -122,7 +140,11 @@ export function deliver(s: GameState): void {
 }
 export const letterDays = (s: GameState, region: string): number => [1, 3, 6][Math.min(2, hops(s.region, region))]!;
 export const letterCost = (kind: Letter['kind']): number => B.world.letter + (kind === 'gift' ? B.world.gift : 0);
-export const copyFee = (r: Rival): number => Math.round((B.travel.fee * (1 - r.attitude / 100)) / 10) * 10;
+export const isMaster = (key: string): boolean => Number(key.split(':')[1]) >= B.travel.masterFrom;
+/** Derechos de copia. El examen de un nivel IV se paga aparte y no se devuelve. */
+export const copyFee = (r: Rival, key = ''): number => Math.round((B.travel.fee * (1 - r.attitude / 100)) / 10) * 10 + (isMaster(key) ? B.travel.fee * B.travel.masterFee : 0);
+/** Probabilidad de aprobar el examen de una escuela para copiar su nivel IV. */
+export const examOdds = (m: Mage): number => clamp(B.travel.examBase + (m.skills.talent - B.copy.talent[3]! + m.skills.erudition - B.copy.erudition[3]!) / B.travel.examSkill + m.skills.presence / B.travel.examPresence, 0.05, 0.95);
 
 // --- Magíster regional (§18) ---
 /** Escuelas de la región por puntos, con la del jugador si es la suya. */

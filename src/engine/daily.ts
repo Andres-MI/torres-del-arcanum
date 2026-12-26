@@ -1,9 +1,10 @@
 /** Cierre del día, en el orden de GDD §3. */
 import type { GameState, Mage, TaskKind } from '../shared/types.ts';
-import { B, BUILDINGS, CREATURES, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
-import { MONTH, YEAR, add, ageOf, archmage, authority, averageFocus, beds, chance, clamp, dayOf, freeRoom, int, isLent, levelOf, log, seasonOf, spell, take, usable } from './core.ts';
+import { B, BUILDINGS, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
+import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, chance, clamp, dayOf, isLent, levelOf, log, seasonOf, spell, take, usable } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
+import { closeHerd } from './herd.ts';
 import { journey } from './travel.ts';
 import { closeWorld } from './world.ts';
 import { dailyEvents } from './events.ts';
@@ -139,26 +140,6 @@ function grow(s: GameState): void {
   if (dayOf(s) % (MONTH * 3) === MONTH * 2 - 1) s.forest = 100; // víspera de cada estación
 }
 
-function creatures(s: GameState): void {
-  const day = dayOf(s);
-  for (const c of [...s.creatures]) {
-    const def = CREATURES[c.kind]!, age = day - c.born;
-    c.hungry = c.fedToday ? 0 : c.hungry + 1;
-    if (c.hungry >= B.creatures.starveDays) { s.creatures.splice(s.creatures.indexOf(c), 1); log(s, 2, 'creature.starved', { kind: c.kind }); continue; }
-    if (age < def.adult) { c.fedToday = false; continue; }
-    if (c.fedToday) for (const y of def.yields) if ((age + c.id) % y.every === 0 && (!y.femaleOnly || c.sex === 'f')) add(s, y.product, 1);
-    if (def.breed && c.sex === 'f' && c.fedToday && !s.separated.includes(c.kind) && day - c.lastBirth >= def.breed.every && s.creatures.some((o) => o.kind === c.kind && o.sex === 'm' && day - o.born >= def.adult)) {
-      const n = Math.min(int(s, def.breed.min, def.breed.max), freeRoom(s, c.kind));
-      if (n > 0) {
-        c.lastBirth = day;
-        for (let i = 0; i < n; i++) s.creatures.push({ id: s.nextId++, kind: c.kind, sex: chance(s, 0.5) ? 'f' : 'm', born: day, hungry: 0, lastBirth: day, fedToday: true });
-        log(s, 2, 'creature.born', { kind: c.kind, qty: n });
-      }
-    }
-    c.fedToday = false;
-  }
-}
-
 export const upkeepOf = (s: GameState): number =>
   Object.entries(s.buildings).reduce((t, [id, b]) => t + (BUILDINGS[id]!.freeUpkeep ? 0 : b.level * B.building.upkeep * (s.schoolLevel - 1) ** 2), 0);
 
@@ -219,7 +200,7 @@ export function closeDay(s: GameState): void {
   enlighten(s);
   spoil(s);
   grow(s);
-  creatures(s);
+  closeHerd(s);
   works(s);
   calendar(s);
   closeWorld(s);

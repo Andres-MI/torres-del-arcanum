@@ -15,14 +15,16 @@ export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export type Moon = 'new' | 'waxing' | 'full' | 'waning';
 
 /** Viaje a otra escuela: ida, estancia y vuelta. */
-export type Trip = { rival: number; purpose: 'visit' | 'copy'; book?: string; griffin: boolean; phase: 'out' | 'stay' | 'back'; daysLeft: number; days: number; rations: number; paper: number; pages: number };
+export type Trip = { rival: number; purpose: 'visit' | 'copy'; book?: string; griffin: boolean; phase: 'out' | 'stay' | 'back'; daysLeft: number; days: number; rations: number; paper: number; pages: number; examined?: boolean; unused?: number };
 export type RivalKind = 'scribe' | 'herbalist' | 'breeder' | 'political';
 /** Escuela rival simulada por encima: sin magos ni edificios, solo sus grandes números (§16). */
 export type Rival = { id: number; place: string; region: string; kind: RivalKind; ambition: number; attitude: number; momentum: number; score: number;
   /** Cuántos grimorios tiene y en qué orden le gustan. */
   known: number; shelf: string[];
   /** Existencias: positivo, le sobra; negativo, lo busca. */
-  stock: Record<string, number>; permitUntil: number; promised: boolean; dealt: number };
+  stock: Record<string, number>; permitUntil: number; promised: boolean; dealt: number;
+  /** Originales que guarda pase lo que pase: los niveles IV y algunos III. */
+  treasure: string[] };
 /** Cargo de Magíster. `holder` 0 es el jugador; null, vacante. */
 export type Office = { holder: number | null; popularity: number; tax: number; treasury: number; election: number | null };
 export type Letter = { rival: number; kind: 'permit' | 'vote' | 'gift'; due: number };
@@ -51,9 +53,13 @@ export type Mage = {
 export type Lot = { qty: number; made: number; ready: number; expires: number | null; stars: number };
 export type Building = { level: number; condition: number; work: { to: number; daysLeft: number } | null };
 export type Plot = { crop: string | null; phase: 'empty' | 'sowing' | 'growing' | 'harvest'; progress: number; days: number; cared: number; caredToday: boolean; bonus: number };
-export type Creature = { id: number; kind: string; sex: Sex; born: number; hungry: number; lastBirth: number; fedToday: boolean };
+export type Creature = { id: number; kind: string; sex: Sex; born: number; hungry: number; lastBirth: number; fedToday: boolean;
+  /** Salud (0-100) y días enferma. */
+  health: number; ill?: number;
+  /** Cuidado reciente (0-1), atención recibida hoy, vejez acumulada y vejez a la que muere. */
+  care: number; touch: number; worn: number; life: number };
 export type Book = { spell: string; level: number; pages: number; total: number; condition: number };
-export type ActiveEvent = { kind: string; expires: number; mageId?: number };
+export type ActiveEvent = { kind: string; expires: number; mageId?: number; spell?: string; failed?: boolean };
 export type ChronicleEntry = { tick: number; key: string; weight: 1 | 2 | 3; data: Record<string, string | number> };
 
 export type GameState = {
@@ -65,6 +71,8 @@ export type GameState = {
   carry: Record<string, number>;
   buildings: Record<string, Building>;
   plots: Plot[]; creatures: Creature[]; separated: string[]; books: Book[];
+  /** Originales conseguidos en sucesos: se copian en casa. */
+  originals: string[];
   forest: number; villagers: number; tithePenaltyUntil: number; guards: number;
   event: ActiveEvent | null; lastEventDay: number; lastVillageDay: number; lastRecruitDay: number; recruitBlockedUntil: number;
   successionBy: number | null;

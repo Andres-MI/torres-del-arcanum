@@ -17,7 +17,7 @@ import type { Moon, Season, Sex, Skill, Specialty, TaskKind } from '../shared/ty
 type Dict<T> = Record<string, T>;
 export const B = balance;
 export const BUILDINGS = buildings as Dict<{ max: number; cost: number[]; days: number; initial?: boolean; freeUpkeep?: boolean; advanced?: boolean }>;
-export const CREATURES = creatures as Dict<{ price: number; feed: Dict<number>; adult: number; yields: { product: string; every: number; femaleOnly?: boolean }[]; breed?: { every: number; min: number; max: number }; slaughter: Dict<number>; stable?: boolean; ritual?: Dict<number>; circle?: number }>;
+export const CREATURES = creatures as Dict<{ price: number; /** Días que vive de media. */ life: number; feed: Dict<number>; adult: number; yields: { product: string; every: number; femaleOnly?: boolean }[]; breed?: { every: number; min: number; max: number }; slaughter: Dict<number>; stable?: boolean; ritual?: Dict<number>; circle?: number }>;
 export const CROPS = crops as Dict<{ days: number; yield: number; seasons: string[]; seedShare?: number }>;
 export const GATHERING = gathering as { product: string; weights: number[]; amount?: number; moon?: Moon }[];
 export const NAMES = names as unknown as Dict<{ script: string; places: string[] } & Record<Sex, string[]>>;
@@ -27,7 +27,7 @@ export const SPELLS = spells as Dict<{ levels: number; expands?: string }>;
 export const TASKS = tasks as Record<TaskKind, { skill: Skill | null; diet: string; archmageOnly?: boolean; apprentice?: boolean; building?: string; perLevel?: number; slots?: number; args?: string[]; specialty?: Specialty }>;
 export const SPECIALTIES = specialties as Record<Specialty, { building: string; needs: Partial<Record<Skill, number>> }>;
 export const LOOKS = looks as { figures: Dict<{ stage: 'recruit' | 'settled' | 'archmage'; sex: Sex | 'any'; minAge?: number; maxAge?: number; skill?: Skill }>; cloth: Dict<string[]>; hair: Dict<string[]>; skin: Dict<string[]> };
-export const REGIONS = regions as Dict<{ script: string; near: string[]; cheap: string[]; cold: number }>;
+export const REGIONS = regions as Dict<{ script: string; near: string[]; cheap: string[]; cold: number; /** Grimorios cuyo nivel III hay en esta región. */ thirds: string[] }>;
 /** Parcelas del plano: centro y, si es de un edificio inicial, cuál. */
 export const SITES = sites as { x: number; y: number; for?: string }[];
 export const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];

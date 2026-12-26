@@ -4,9 +4,9 @@ import { apply, buildCost, needsSite, studyError } from '../../src/engine/game.t
 import { archmage, dayOf, freeSites, hasBook, levelOf, penRoom, room, seasonOf, usable } from '../../src/engine/core.ts';
 import { canCopy, mustTravel } from '../../src/engine/tasks.ts';
 import { packFor, travelError } from '../../src/engine/travel.ts';
-import { booksOf, canStand, hops, offersOf } from '../../src/engine/world.ts';
+import { canStand, holders, isMaster, offersOf } from '../../src/engine/world.ts';
 import { dietOf } from '../../src/engine/daily.ts';
-import { PRODUCTS, SPECIALTIES, SPELLS } from '../../src/engine/data.ts';
+import { CREATURES, PRODUCTS, SPECIALTIES, SPELLS } from '../../src/engine/data.ts';
 
 const MED: Task = { kind: 'meditate' };
 const PLAN = ['library', 'granary', 'infirmary', 'warehouse', 'mill', 'workshop', 'mausoleum', 'hearth', 'laboratory', 'cellar', 'garden', 'meditationHall', 'library', 'dormitory', 'stoneGarden', 'runeForge', 'observatory', 'pens', 'summoningCircle', 'necroTower', 'apprenticeHall', 'classroom', 'weavery', 'council', 'guesthouse', 'stable'];
@@ -23,7 +23,11 @@ export function play(s: GameState): void {
   const next = WANT.concat(Object.keys(SPELLS).flatMap((id) => Array.from({ length: SPELLS[id]!.levels }, (_, i) => `${id}:${i + 1}`)))
     .filter((k) => { const [id, n] = k.split(':') as [string, string]; return !hasBook(s, id, +n) && (+n === 1 || hasBook(s, id, +n - 1)); });
   for (const k of Object.keys(SPECIALTIES) as Specialty[]) if (s.gold > 4000 && !s.mages.some((m) => m.specialty === k)) { const m = s.mages.find((x) => x.rank === 'mage' && !studyError(s, x, k)); if (m) did({ type: 'specialize', mageId: m.id, specialty: k }); }
+  // El mejor copista se prepara para el examen de los niveles IV: destilar da Erudición.
+  const scholar = levelOf(s, 'laboratory') && hasBook(s, 'prime', 3) ? [...s.mages].filter((m) => m.rank === 'mage' && !m.specialty && !m.trip).sort((a, b) => b.skills.talent + b.skills.erudition - a.skills.talent - a.skills.erudition)[0] : undefined;
   const work = (m: Mage, i: number): Task => {
+    if (i === 2 && s.creatures.length) return { kind: 'tend' };
+    if (m === scholar && m.skills.erudition < 85) return { kind: 'distill', arg: 'healthPotion' };
     if (m.specialty === 'runesmith') return { kind: 'forge', arg: 'rune' };
     if (m.specialty === 'summoner' && s.creatures.length < penRoom(s)) return { kind: 'summon', arg: 'mossGoat' };
     if (m.specialty === 'necromancer' && s.graves.length > 3) return { kind: 'necromancy' };
@@ -62,12 +66,18 @@ export function play(s: GameState): void {
   }
   if (levelOf(s, 'library')) for (const p of ['parchment', 'ink', 'quill']) if (usable(s, p) < 4) did({ type: 'buy', product: p, qty: 10 });
   for (const p of [...(levelOf(s, 'laboratory') ? [] : ['herbs', 'honey']), 'mandrake', 'moonflower', 'mushroom', 'vegetable', 'moss', 'galls']) { const q = Math.floor(usable(s, p)) - (wants.includes(p) ? 40 : 10); if (q > 0) did({ type: 'sell', product: p, qty: q }); }
+  // Criaturas: comida para diez días y se vende lo que no cabe.
+  const feed: Record<string, number> = {};
+  for (const c of s.creatures) for (const [p, q] of Object.entries(CREATURES[c.kind]!.feed)) feed[p] = (feed[p] ?? 0) + q;
+  for (const [p, q] of Object.entries(feed)) if (usable(s, p) < q * 3) did({ type: 'buy', product: p, qty: Math.ceil(q * 10) });
+  if (s.creatures.length > 24) for (const c of [...s.creatures].sort((a, b) => b.worn / b.life - a.worn / a.life).slice(0, s.creatures.length - 24)) did({ type: 'sellCreature', id: c.id });
   // El mundo: permisos, viajes para copiar los niveles altos, trueque, visitas y elecciones.
   if (levelOf(s, 'weavery') && usable(s, 'wool') < 12) did({ type: 'buy', product: 'wool', qty: 12 });
   const away = next.find((k) => { const [id, n] = k.split(':') as [string, string]; return mustTravel(s, id, +n) && !s.mages.some((m) => m.trip?.book === k) && s.mages.some((m) => m.rank === 'mage' && canCopy(m, +n)); });
   if (away && s.gold > 5000 && !s.mages.some((m) => m.trip)) {
-    const hosts = s.rivals.filter((r) => booksOf(r).includes(away)).sort((a, b) => hops(s.region, a.region) - hops(s.region, b.region) || b.attitude - a.attitude), host = hosts.find((r) => r.permitUntil > day + 15) ?? hosts[0];
-    if (host && host.permitUntil <= day) did({ type: 'sendLetter', rival: host.id, kind: host.attitude >= 40 ? 'permit' : 'gift' });
+    const hosts = holders(s, away), host = hosts.find((r) => r.permitUntil > day + 15) ?? hosts[0];
+    if (host && isMaster(away) && host.attitude < 75) did({ type: 'sendLetter', rival: host.id, kind: 'gift' });
+    else if (host && host.permitUntil <= day) did({ type: 'sendLetter', rival: host.id, kind: host.attitude >= 40 ? 'permit' : 'gift' });
     else if (host) {
       for (const [p, q] of Object.entries(packFor(s, away))) { const n = Math.ceil(q - usable(s, p)); if (n > 0) did({ type: 'buy', product: p, qty: n }); }
       const m = s.mages.find((x) => !travelError(s, { mageId: x.id, rival: host.id, purpose: 'copy', book: away }));
@@ -89,7 +99,7 @@ export function play(s: GameState): void {
     const lvl = levelOf(s, id), seen = PLAN.slice(0, PLAN.indexOf(id) + 1).length;
     if (lvl >= (['garden', 'meditationHall', 'dormitory', 'stoneGarden', 'library'].includes(id) ? 2 : 1) || !seen) continue;
     const cost = buildCost(id, lvl + 1);
-    if (s.gold < cost.gold + 1800 + 250 * s.mages.length) continue;
+    if (s.gold < cost.gold + 3500 + 250 * s.mages.length) continue;
     for (const p of ['wood', 'stone', 'iron', 'crystal'] as const) { const q = Math.ceil(cost[p] - usable(s, p)); if (q > 0) did({ type: 'buy', product: p, qty: q }); }
     if (did({ type: 'build', building: id, ...(needsSite(s, id) ? { site: freeSites(s)[0]! } : {}) })) break;
   }

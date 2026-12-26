@@ -5,9 +5,12 @@ import { effort, focusFactor, maxHealth, skillFactor } from '../src/engine/mages
 import { dietOf, focusStep, schoolMeditation } from '../src/engine/daily.ts';
 import { canCopy, taskError } from '../src/engine/tasks.ts';
 import { travelError } from '../src/engine/travel.ts';
-import { booksOf, copyFee, hops, offersOf, priceFactor, sellPrice } from '../src/engine/world.ts';
+import { alerts, forecast } from '../src/engine/forecast.ts';
+import { addCreature, daysLeft, isAdult, wear, worth } from '../src/engine/herd.ts';
+import { resolve } from '../src/engine/events.ts';
+import { booksOf, copyFee, examOdds, holders, hops, offersOf, priceFactor, sellPrice } from '../src/engine/world.ts';
 import { computeScore } from '../src/engine/score.ts';
-import { LOOKS, REGIONS, SITES } from '../src/engine/data.ts';
+import { B, CREATURES, LOOKS, REGIONS, SITES, SPELLS } from '../src/engine/data.ts';
 import type { GameState, Orientation, Task } from '../src/shared/types.ts';
 
 const game = (orientation: Orientation = 'scribes', seed = 1) => newGame({ school: 'Prueba', seed, orientation });
@@ -364,5 +367,87 @@ describe('Aula, túnicas, Cuaresma y criaturas de la fase 2', () => {
   it('con Salón de aprendices llega uno cada 60 días', () => {
     const s = game(); s.buildings.apprenticeHall!.level = 1; s.lastEventDay = 1e6; for (let i = 0; i < 61; i++) { feed(s); s.mages.forEach((m) => { m.focus = 80; m.health = 90; }); advance(s, 4); }
     expect(s.chronicle.some((e) => e.key === 'apprentice.arrived')).toBe(true);
+  });
+});
+
+describe('§8 Originales de los niveles III y IV', () => {
+  const thirds = Object.keys(SPELLS).filter((id) => SPELLS[id]!.levels >= 3), fourths = Object.keys(SPELLS).filter((id) => SPELLS[id]!.levels >= 4);
+  it.each(Object.keys(REGIONS))('en %s hay algunos III, faltan otros y los IV están siempre fuera', (region) => {
+    for (const seed of [1, 2, 3]) {
+      const s = newGame({ school: 'Prueba', seed, orientation: 'scribes', region }), near = new Set(s.rivals.filter((r) => r.region === region).flatMap(booksOf));
+      expect(thirds.filter((id) => near.has(`${id}:3`)).sort()).toEqual([...REGIONS[region]!.thirds].sort());
+      for (const id of thirds) expect(holders(s, `${id}:3`).length, id).toBeGreaterThan(0);
+      for (const id of fourths) { const h = holders(s, `${id}:4`); expect(h, id).toHaveLength(2); expect(h[0]!.region).not.toBe(h[1]!.region); expect(h.map((r) => r.region)).not.toContain(region); }
+    }
+  });
+  it('los originales siguen existiendo a los 20 años', () => {
+    const s = game(); for (let y = 0; y < 20; y++) { s.mages = []; advance(s, 1440); }
+    for (const id of fourths) expect(holders(s, `${id}:4`)).toHaveLength(2); for (const id of thirds) expect(holders(s, `${id}:3`).length).toBeGreaterThan(0);
+  });
+  const event = (kind: string) => { const s = game(); s.books.push({ spell: 'offering', level: 1, pages: 250, total: 250, condition: 100 }); s.event = { kind, expires: 9, mageId: mage(s).id, spell: 'offering' }; return s; };
+  it('el librero vende un original de la región que se copia en casa', () => {
+    const s = event('bookseller'), m = mage(s); expect(resolve(s, 0)).toBeNull(); expect(s.gold).toBe(10000 - B.events.bookseller); expect(s.originals).toEqual(['offering:3']);
+    for (const p of ['parchment', 'ink', 'quill']) add(s, p, 50); s.books.push({ spell: 'offering', level: 2, pages: 500, total: 500, condition: 100 }); Object.assign(m.skills, { talent: 90, dexterity: 90, erudition: 90 });
+    feed(s); m.schedule = all({ kind: 'copy', arg: 'offering:3' }); advance(s, 4); expect(s.books.some((b) => b.spell === 'offering' && b.level === 3 && b.pages > 0)).toBe(true);
+  });
+  it('el baúl a veces trae el original y a veces una trampa', () => {
+    let got = 0, hurt = 0; for (let i = 0; i < 60; i++) { const s = event('chest'); s.rng = i * 7919; const h = mage(s).health; resolve(s, 0); got += s.originals.length; hurt += Number(mage(s).health < h); }
+    expect(got).toBeGreaterThan(15); expect(got + hurt).toBe(60);
+  });
+  const master = () => { const s = game(), m = mage(s); s.lastEventDay = 1e6; s.gold = 1e5; s.buildings.warehouse!.level = 4; for (const level of [1, 2, 3]) s.books.push({ spell: 'pocketPens', level, pages: 1, total: 1, condition: 100 }); for (const p of ['parchment', 'ink', 'quill']) add(s, p, 300); const r = holders(s, 'pocketPens:4')[0]!; r.permitUntil = 1e6; r.attitude = 90; return { s, m, r, plan: { mageId: m.id, rival: r.id, purpose: 'copy' as const, book: 'pocketPens:4' } }; };
+  it('el IV pide mucha habilidad, amistad y un examen que se puede suspender', () => {
+    const { s, m, r, plan } = master(); Object.assign(m.skills, { talent: 74, dexterity: 100, erudition: 60, presence: 10 }); expect(travelError(s, plan)).toBe('low-skill');
+    m.skills.talent = 76; r.attitude = 60; expect(travelError(s, plan)).toBe('needs-friends'); r.attitude = 90; expect(travelError(s, plan)).toBeNull();
+    const low = examOdds(m); expect(low).toBeLessThan(0.3); expect(examOdds({ ...m, skills: { ...m.skills, talent: 98, erudition: 95 } })).toBeGreaterThan(0.7);
+    const run = (rng: number) => { const x = master(); Object.assign(x.m.skills, { talent: 85, dexterity: 100, erudition: 75 }); feed(x.s); const paper = usable(x.s, 'parchment'); expect(apply(x.s, { type: 'travel', ...x.plan }).ok).toBe(true); x.s.rng = rng; for (let i = 0; i < 160; i++) { feed(x.s); x.s.mages.forEach((k) => { k.health = 90; k.illness = null; }); advance(x.s, 4); if (!x.m.trip) break; } return { paper, left: usable(x.s, 'parchment'), book: x.s.books.find((b) => b.level === 4), log: x.s.chronicle.find((e) => e.key.startsWith('trip.exam'))!.key }; };
+    const all20 = Array.from({ length: 20 }, (_, i) => run(i * 104729)), pass = all20.filter((x) => x.log.endsWith('yes')), fail = all20.filter((x) => x.log.endsWith('no'));
+    expect(pass.length).toBeGreaterThan(2); expect(fail.length).toBeGreaterThan(2);
+    for (const x of pass) expect(x.book!.pages).toBeGreaterThan(900); for (const x of fail) { expect(x.book).toBeUndefined(); expect(x.left).toBeGreaterThan(x.paper - 70); }
+  });
+  it('un IV no se termina en casa', () => {
+    const { s, m } = master(); Object.assign(m.skills, { talent: 100, dexterity: 100, erudition: 100 }); s.books.push({ spell: 'pocketPens', level: 4, pages: 500, total: 2000, condition: 100 }); feed(s); m.schedule = all({ kind: 'copy', arg: 'pocketPens:4' }); advance(s, 4);
+    expect(s.books.find((b) => b.level === 4)!.pages).toBe(500);
+  });
+});
+
+describe('§9 Vida de las criaturas', () => {
+  /** Días hasta que mueren todas, con un cuidador de esa Maña. */
+  const lives = (dex: number, focus: number, slots: number) => {
+    const s = game(); s.buildings.pens!.level = 4; s.buildings.hearth!.level = 1; s.creatures = []; for (let i = 0; i < 20; i++) addCreature(s, 'emberHen', 'f', 0);
+    let sum = 0;
+    while (s.creatures.length && s.tick < 12000) {
+      s.event = null; s.lastEventDay = 1e6; s.chronicle = []; feed(s); add(s, 'seeds', 100); const m = s.mages[0]!; s.mages = [m]; Object.assign(m, { health: 90, illness: null, focus }); m.skills.dexterity = dex;
+      m.schedule = [slots > 1 ? { kind: 'tend' } : null, { kind: 'tend' }, slots > 2 ? { kind: 'tend' } : null, null]; sum += s.creatures.length; advance(s, 4);
+    }
+    return sum / 20;
+  };
+  it('envejecen y mueren, y un buen cuidador les alarga la vida', () => {
+    const bad = lives(20, 60, 1), good = lives(85, 95, 3); expect(good).toBeGreaterThan(bad * 2); expect(good).toBeGreaterThan(CREATURES.emberHen!.life); expect(good).toBeLessThan(CREATURES.emberHen!.life * 1.5); expect(wear(1)).toBeLessThan(1); expect(wear(0)).toBeGreaterThan(1);
+  }, 20000);
+  it('una enferma no produce, empeora sin cuidados y se cura con ungüento', () => {
+    const s = game(); s.buildings.pens!.level = 1; s.lastEventDay = 1e6; const c = addCreature(s, 'mossGoat', 'f', -400); c.ill = 0; c.care = 0; c.fedToday = true; feed(s); const milk = total(s, 'milk'); advance(s, 4);
+    expect(total(s, 'milk')).toBe(milk); expect(c.health).toBeLessThan(100); expect(worth(s, c)).toBeLessThan(90 * 0.96); add(s, 'beastSalve', 1); s.store.beastSalve![0]!.ready = 0;
+    expect(apply(s, { type: 'usePotion', potion: 'beastSalve', creatureId: c.id }).ok).toBe(true); expect(c.ill).toBeUndefined();
+  });
+  it('los grifos se cuidan aunque no haya criadero', () => { const s = game(); s.buildings.stable!.level = 1; expect(taskError(s, mage(s), { kind: 'tend' })).toBeNull(); });
+  it('las de una partida antigua no mueren de golpe', () => {
+    const s = game('breeders'); for (const c of s.creatures) { c.born = -9999; for (const k of ['health', 'care', 'touch', 'life', 'worn'] as const) delete (c as Partial<typeof c>)[k]; } delete (s as Partial<GameState>).originals; for (const r of s.rivals) delete (r as Partial<typeof r>).treasure;
+    upgrade(s); expect(s.originals).toEqual([]); expect(holders(s, 'prime:4')).toHaveLength(2); for (const c of s.creatures) { expect(daysLeft(c)).toBeGreaterThan(200); expect(isAdult(s, c)).toBe(true); }
+  });
+});
+
+describe('§23.1 Avisos', () => {
+  const now = new Date(2026, 0, 10, 12, 0).getTime();
+  it('la previsión acierta y no toca la partida', () => {
+    const s = game('breeders'), copy = structuredClone(s), seen = forecast(s, 96); expect(s).toEqual(copy); advance(copy, 96);
+    for (const e of seen) expect(copy.chronicle).toContainEqual(e); expect(seen.some((e) => e.key === 'creature.starved')).toBe(true);
+  });
+  it('como mucho uno al día, de 9 a 22, y lo malo antes de que pase', () => {
+    for (let seed = 1; seed < 12; seed++) for (const hour of [1, 8, 12, 21, 23]) {
+      const at = new Date(2026, 0, 10, hour).getTime(), s = game('breeders', seed), list = alerts(s, at, at), days = list.map((a) => new Date(a.at).toDateString());
+      expect(list.length).toBeGreaterThan(0); expect(new Set(days).size).toBe(days.length);
+      for (const a of list) { const d = new Date(a.at); expect(a.at).toBeGreaterThan(at); expect(d.getHours() >= 9 && d.getHours() * 60 + d.getMinutes() <= 22 * 60).toBe(true); }
+    }
+    const s = game('breeders'), first = alerts(s, now, now)[0]!; expect(first.entry.key).toBe('creature.starved'); expect(first.at).toBeLessThan(now + (first.entry.tick + 1) * 1800e3);
   });
 });

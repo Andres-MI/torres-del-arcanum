@@ -4,7 +4,7 @@ import type { Rival } from '../../shared/types.ts';
 import { archmage, dayOf, hasBook, room, usable } from '../../engine/core.ts';
 import { B, REGIONS } from '../../engine/data.ts';
 import { freeGriffins, packFor, travelError } from '../../engine/travel.ts';
-import { PLAYER, booksOf, canStand, candidates, copyFee, daysTo, letterCost, letterDays, offersOf, rivalOf, standings } from '../../engine/world.ts';
+import { PLAYER, booksOf, canStand, candidates, copyFee, daysTo, examOdds, isMaster, letterCost, letterDays, offersOf, rivalOf, standings } from '../../engine/world.ts';
 import { ERROR, PRODUCT, REGION, RIVAL, ROMAN, SCRIPT, SPELL, rivalName, tripLine } from '../es.ts';
 import { Bar } from '../Bar.tsx';
 import { Sheet } from '../Sheet.tsx';
@@ -66,7 +66,8 @@ function School({ s, act, r, onClose }: Pick<Game, 's' | 'act'> & { r: Rival; on
         {griffins > 0 && <label className="check"><input type="checkbox" checked={griffin} onChange={() => setGriffin(!griffin)} />En grifo, la mitad de tiempo</label>}
         <button onClick={() => { if (act({ type: 'travel', ...plan('visit') })) onClose(); }}>De visita: mejora la amistad y sus Lenguas</button>
         {wanted.length > 0 ? <><label>Grimorio que copiaría<select value={pick} onChange={(e) => setBook(e.target.value)}>{wanted.map((k) => { const [id, n] = k.split(':') as [string, string]; return <option key={k} value={k}>{SPELL[id]} {ROMAN[+n]}</option>; })}</select></label>
-          <p className="cost"><span>{num(copyFee(r))} oro de derechos</span>{pack && Object.entries(pack).map(([k, q]) => <span key={k} data-short={usable(s, k) < q || undefined}>{q} {PRODUCT[k]!.toLowerCase()}</span>)}</p>
+          <p className="cost"><span>{num(copyFee(r, pick))} oro de derechos</span>{pack && Object.entries(pack).map(([k, q]) => <span key={k} data-short={usable(s, k) < q || undefined}>{q} {PRODUCT[k]!.toLowerCase()}</span>)}</p>
+          {pick && isMaster(pick) && <p className="note">Un nivel IV no se presta a cualquiera. Piden una amistad de {B.travel.masterMood} y un examen al llegar: {mage.name.split(' ')[0]} aprobaría con un {Math.round(examOdds(mage) * 100)} % (cuentan Don arcano, Erudición y Presencia). Si suspende, vuelve sin copia y los derechos no se devuelven.</p>}
           <button disabled={!!copyError} onClick={() => { if (act({ type: 'travel', ...plan('copy') })) onClose(); }}>Ir a copiarlo</button>{copyError && <p className="warn">{ERROR[copyError] ?? 'Ahora no puede ir.'}</p>}</> : <p className="note">No tienen ningún grimorio que nos falte.</p>}</>}
       <h3>Trueque</h3>
       <ul className="goods">{offersOf(s, r).map((x) => { const n = Math.min(10, x.qty), buy = x.side === 'sells', total = buy ? Math.ceil(x.price * n) : Math.floor(x.price * n); return <li key={x.product} className="deal"><div><b>{PRODUCT[x.product]}</b><small>{buy ? `Les sobran ${x.qty}` : `Buscan ${x.qty}. Tenemos ${Math.floor(usable(s, x.product))}`}</small></div>

@@ -28,3 +28,7 @@ investigacion/
 
 # Python
 __pycache__/
+
+# Firma
+*.keystore
+*.jks

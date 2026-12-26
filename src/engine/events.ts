@@ -1,7 +1,7 @@
 /** Sucesos básicos de F1 (§17). La primera opción posible de `fallback` se aplica si no hay respuesta en 2 días. */
 import type { GameState } from '../shared/types.ts';
-import { B } from './data.ts';
-import { chance, dayOf, levelOf, log, pick, seasonOf, take, usable } from './core.ts';
+import { B, REGIONS } from './data.ts';
+import { chance, dayOf, hasBook, levelOf, log, pick, seasonOf, take, usable } from './core.ts';
 
 type Option = { id: string; can?: (s: GameState) => boolean; run: (s: GameState) => void };
 type EventDef = { weight: (s: GameState) => number; fallback: number; options: Option[] };
@@ -9,6 +9,10 @@ const mageOf = (s: GameState) => s.mages.find((m) => m.id === s.event?.mageId);
 const growing = (s: GameState) => s.plots.filter((p) => p.phase === 'growing');
 const pay = (gold: number): Pick<Option, 'can'> => ({ can: (s) => s.gold >= gold });
 const someone = (s: GameState) => mageOf(s) ?? s.mages.find((m) => !m.trip);
+
+/** Niveles III de la región que aún no se pueden copiar en casa. Los demás no aparecen nunca en sucesos: hay que viajar. */
+const wanted = (s: GameState): string[] => (levelOf(s, 'library') ? REGIONS[s.region]!.thirds.filter((id) => hasBook(s, id, 1) && !s.originals.includes(`${id}:3`) && !s.books.some((b) => b.spell === id && b.level === 3)) : []);
+const gain = (s: GameState) => { if (s.event?.spell) s.originals.push(`${s.event.spell}:3`); };
 
 export const EVENTS: Record<string, EventDef> = {
   villageGrain: { weight: () => 0, fallback: 1, options: [
@@ -34,14 +38,21 @@ export const EVENTS: Record<string, EventDef> = {
     { id: 'potions', can: (s) => usable(s, 'healthPotion') >= 5, run: (s) => { take(s, 'healthPotion', 5); const a = s.mages.find((m) => m.rank === 'archmage'); if (a) a.skills.presence = Math.min(100, a.skills.presence + 2); } },
     { id: 'pay', ...pay(400), run: (s) => { s.gold -= 400; } },
     { id: 'refuse', run: (s) => { s.tithePenaltyUntil = Math.max(s.tithePenaltyUntil, dayOf(s) + 60); } } ] },
+  bookseller: { weight: (s) => (wanted(s).length ? 1 : 0), fallback: 1, options: [
+    { id: 'buy', ...pay(B.events.bookseller), run: (s) => { s.gold -= B.events.bookseller; gain(s); } },
+    { id: 'refuse', run: () => {} } ] },
+  chest: { weight: (s) => (wanted(s).length ? 0.5 : 0), fallback: 1, options: [
+    { id: 'open', run: (s) => { const m = someone(s); if (chance(s, B.events.chest)) gain(s); else { if (m) m.health -= 15; if (s.event) s.event.failed = true; } } },
+    { id: 'leave', run: () => {} } ] },
 };
 
+const about = (s: GameState) => ({ ...(mageOf(s) ? { name: mageOf(s)!.name } : {}), ...(s.event?.spell ? { spell: s.event.spell, level: 3 } : {}) });
 export function resolve(s: GameState, option: number): string | null {
   const e = s.event, o = e && EVENTS[e.kind]!.options[option];
   if (!e || !o) return 'no-event';
   if (o.can && !o.can(s)) return 'cannot-afford';
   o.run(s);
-  log(s, 2, `event.${e.kind}.${o.id}`, mageOf(s) ? { name: mageOf(s)!.name } : {});
+  log(s, 2, `event.${e.kind}.${o.id}${e.failed ? '.failed' : ''}`, about(s));
   s.event = null;
   return null;
 }
@@ -53,7 +64,8 @@ export function dailyEvents(s: GameState): void {
   const start = (kind: string) => {
     s.event = { kind, expires: day + e.deadline, ...(home.length ? { mageId: pick(s, home).id } : {}) };
     s.lastEventDay = day;
-    log(s, 2, `event.${kind}`, mageOf(s) ? { name: mageOf(s)!.name } : {});
+    if (kind === 'bookseller' || kind === 'chest') s.event.spell = pick(s, wanted(s));
+    log(s, 2, `event.${kind}`, about(s));
   };
   if (day - s.lastVillageDay >= 30) { s.lastVillageDay = day; return start('villageGrain'); }
   if (!chance(s, e.chance)) return;
