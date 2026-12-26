@@ -3,7 +3,11 @@ export type Appearance = { figure: string; cloth: string; hair: string; skin: st
 export type Sex = 'm' | 'f';
 export type Skill = 'vigor' | 'dexterity' | 'talent' | 'erudition' | 'presence' | 'scripts';
 export type Rank = 'apprentice' | 'mage' | 'archmage';
-export type TaskKind = 'lead' | 'meditate' | 'chop' | 'fish' | 'gather' | 'mine' | 'garden' | 'tend' | 'grind' | 'cook' | 'distill' | 'craft' | 'copy' | 'restore' | 'heal' | 'stargaze' | 'summon' | 'forge' | 'necromancy' | 'weave' | 'teach' | 'learn';
+export type TaskKind = 'lead' | 'meditate' | 'chop' | 'fish' | 'gather' | 'mine' | 'garden' | 'tend' | 'grind' | 'cook' | 'distill' | 'craft' | 'copy' | 'restore' | 'heal' | 'stargaze' | 'summon' | 'forge' | 'necromancy' | 'weave' | 'teach' | 'learn' | 'manage';
+/** Asuntos entre los que el mayordomo reparte a los magos. */
+export type Area = 'food' | 'materials' | 'books' | 'crafts' | 'forest' | 'study';
+/** Mayordomo: magos a su cargo, importancia de cada asunto (0-3), permiso para comprar, horarios que devolverá, gasto sin anotar y si está cubriendo una ausencia. */
+export type Steward = { mageId: number; hands: number[]; weights: Record<Area, number>; shop: boolean; kept: Record<number, Schedule>; spent: number; guarding: boolean };
 /** Oficio avanzado: se estudia una vez, es para siempre y da acceso a un edificio. */
 export type Specialty = 'necromancer' | 'astrologer' | 'summoner' | 'runesmith';
 export type Task = { kind: TaskKind; arg?: string };
@@ -95,6 +99,7 @@ export type GameState = {
   goals: Goal[]; recentGoals: string[]; goalSwaps: number[]; prestige: number;
   /** Veces que ha pasado cada cosa y cantidades fabricadas (make.*). */
   tally: Record<string, number>;
+  steward: Steward | null; /** Última franja en la que el jugador estuvo delante. */ seen: number;
 };
 
 export type Command =
@@ -119,5 +124,7 @@ export type Command =
   | { type: 'improve'; building: string; upgrade: string }
   | { type: 'adorn'; building: string; ornament: string | null }
   | { type: 'paint'; building: string; roof: string | null }
-  | { type: 'swapGoal'; term: number };
+  | { type: 'swapGoal'; term: number }
+  | { type: 'nameSteward'; mageId: number | null }
+  | { type: 'orderSteward'; hands?: number[]; area?: Area; weight?: number; shop?: boolean };
 export type CommandResult = { ok: true } | { ok: false; error: string };

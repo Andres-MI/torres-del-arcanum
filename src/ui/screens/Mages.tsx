@@ -6,10 +6,11 @@ import { knack } from '../../engine/persona.ts';
 import { maxHealth } from '../../engine/mages.ts';
 import { canCopy, mustTravel, taskError } from '../../engine/tasks.ts';
 import { SPELLS, TASKS } from '../../engine/data.ts';
-import { ILL, SKILL, SLOTS, taskName } from '../es.ts';
+import { STEWARD, ILL, SKILL, SLOTS, taskName } from '../es.ts';
 import { Figure } from '../sprites/Figure.tsx';
 import { Sheet } from '../Sheet.tsx';
 import { Bar } from '../Bar.tsx';
+import { Steward } from './Steward.tsx';
 import { Profile, title, traitNames } from './Profile.tsx';
 
 function options(s: GameState, m: Mage): Task[] {
@@ -31,14 +32,15 @@ function edge(s: GameState, m: Mage, t: Task, slot: number): string {
 }
 export function Mages({ s, act }: Game) {
   const [slot, setSlot] = useState<{ id: number; i: number } | null>(null), [open, setOpen] = useState<number | null>(null);
-  const [view, setView] = useState<'cards' | 'tasks'>('cards');
+  const [view, setView] = useState<'cards' | 'tasks' | 'steward'>('cards');
   const day = dayOf(s), m = s.mages.find((x) => x.id === slot?.id), who = s.mages.find((x) => x.id === open);
   const choose = (tasks: Schedule) => { if (act({ type: 'setSchedule', mageIds: [m!.id], schedule: tasks })) setSlot(null); };
   const change = (t: Task | null) => choose(m!.schedule.map((x, k) => (k === slot!.i ? t : x)) as Schedule);
   return (
     <>
       <h2>Magos</h2>
-      <div className="row" role="group" aria-label="Qué ver"><button aria-pressed={view === 'cards'} onClick={() => setView('cards')}>Fichas</button><button aria-pressed={view === 'tasks'} onClick={() => setView('tasks')}>Trabajos</button></div>
+      <div className="row" role="group" aria-label="Qué ver"><button aria-pressed={view === 'cards'} onClick={() => setView('cards')}>Fichas</button><button aria-pressed={view === 'tasks'} onClick={() => setView('tasks')}>Trabajos</button><button aria-pressed={view === 'steward'} onClick={() => setView('steward')}>Mayordomo</button></div>
+      {view === 'steward' && <section className="steward"><Steward s={s} act={act} /></section>}
       {view === 'cards' && <div className="cards">{s.mages.map((x) => (
         <button key={x.id} className="mini" onClick={() => setOpen(x.id)}>
           <b>{x.name}</b><Figure look={x.look} label="" />
@@ -50,12 +52,13 @@ export function Mages({ s, act }: Game) {
       {view === 'tasks' && <><p className="note">Toca una franja para cambiar la tarea, o a un mago para ver su ficha. Con menos de dos meditaciones al día, el maná baja.</p>
       <div className="mages">{s.mages.map((x) => (
         <article key={x.id} className="mage">
-          <button className="portrait" onClick={() => setOpen(x.id)}><Figure look={x.look} label="" /><span><b>{x.name}</b><small>{title(x)}{!x.settled && ', sin oficio aún'}{x.trip && '. De viaje'}{x.illness && `. ${ILL[x.illness.level]}`}</small></span></button>
+          <button className="portrait" onClick={() => setOpen(x.id)}><Figure look={x.look} label="" /><span><b>{x.name}</b><small>{title(x)}{!x.settled && ', sin oficio aún'}{s.steward?.mageId === x.id ? `. ${STEWARD[x.sex === 'f' ? 1 : 0]}` : s.steward?.hands.includes(x.id) && '. Con el mayordomo'}{x.trip && '. De viaje'}{x.illness && `. ${ILL[x.illness.level]}`}</small></span></button>
           <div className="bars"><Bar label="Maná" value={x.focus} max={100} /><Bar label="Salud" value={x.health} max={maxHealth(x, day)} /></div>
           <div className="slots">{x.schedule.map((t, i) => <button key={i} data-empty={!t || undefined} data-now={i === s.tick % 4 || undefined} onClick={() => setSlot({ id: x.id, i })}><small>{SLOTS[i]}</small>{taskName(t)}</button>)}</div>
         </article>))}</div></>}
       {m && slot && <Sheet title={`${m.name.split(' ')[0]}, ${SLOTS[slot.i]}`} onClose={() => setSlot(null)}>
         <div className="options"><button onClick={() => change(null)}>Nada</button>{options(s, m).map((t) => { const sk = TASKS[t.kind].skill; return <button key={taskName(t)} onClick={() => change(t)}>{taskName(t)}{sk && <small>{SKILL[sk]} {Math.round(m.skills[sk])}{edge(s, m, t, slot.i)}</small>}</button>; })}</div>
+        {s.steward?.hands.includes(m.id) && <p>Si eliges una tarea, dejará de estar a cargo del mayordomo.</p>}
         <p className="note">Solo salen las tareas que puede hacer con los edificios de ahora. El porcentaje es lo que ponen o quitan sus rasgos, los del resto de magos de esa tarea y la franja. Si falta material o sitio, la franja se pierde.</p>
       </Sheet>}
       {who && <Profile s={s} act={act} m={who} onClose={() => setOpen(null)} />}

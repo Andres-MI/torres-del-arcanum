@@ -44,7 +44,7 @@ export function play(s: GameState): void {
     return i % 2 ? { kind: 'fish' } : { kind: 'chop' };
   };
   s.mages.forEach((m, i) => {
-    if (m.rank === 'archmage') return;
+    if (m.rank === 'archmage' || m.id === s.steward?.mageId || s.steward?.hands.includes(m.id)) return;
     const t = work(m, i), third = m.focus < 55 ? MED : t;
     did({ type: 'setSchedule', mageIds: [m.id], schedule: (m.specialty === 'astrologer' ? [t, MED, { kind: 'stargaze' } as Task, MED] : [t, t, MED, MED]).map((x, k) => (k === 1 ? third : x)) as Mage['schedule'] });
   });

@@ -13,6 +13,7 @@ export function taskError(s: GameState, m: Mage, t: Task): string | null {
   const def = TASKS[t.kind];
   if (!def) return 'unknown-task';
   if (def.archmageOnly && m.rank !== 'archmage') return 'archmage-only';
+  if (t.kind === 'manage' && s.steward?.mageId !== m.id) return 'steward-only';
   if (m.rank === 'apprentice' && !def.apprentice) return 'not-for-apprentices';
   if (m.rank === 'archmage' && t.kind === 'copy') return 'archmage-cannot-copy';
   if (def.specialty && m.specialty !== def.specialty) return 'needs-specialist';
@@ -61,7 +62,7 @@ export function runSlot(s: GameState): void {
 /** Devuelve false si no pudo trabajar (sin material, sin parcela…). */
 function perform(s: GameState, m: Mage, t: Task, k: number, gatherers: number, desk: number): boolean {
   switch (t.kind) {
-    case 'lead': case 'meditate': case 'teach': return true;
+    case 'lead': case 'manage': case 'meditate': case 'teach': return true;
     case 'stargaze': return s.tick % SLOTS >= 2; // los astros se ven de noche
     case 'summon': return summon(s, m, t.arg!, k);
     case 'necromancy': return necromancy(s, m, k);

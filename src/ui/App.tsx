@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Command, GameState } from '../shared/types.ts';
 import { advance, apply, newGame, pendingTicks, upgrade } from '../engine/game.ts';
+import { attend } from '../engine/steward.ts';
 import { dateOf, seasonOf, moonOf, dayOf } from '../engine/core.ts';
 import { ERROR, MONTHS, MOON, SEASON, SLOTS } from './es.ts';
 import { erase, load, store, type Save } from './save.ts';
@@ -60,6 +61,7 @@ export function App() {
     load().then((v) => {
       if (!v) { ref.current = null; setSave(null); return; }
       const next = catchUp({ ...v, state: upgrade(v.state) }, Date.now());
+      attend(next.state);
       put(next);
       setReading(next.state.chronicle.some((e) => e.tick >= next.seenTick));
     }).catch(() => { ref.current = null; setSave(null); setToast('No se pudo leer la partida guardada.'); });
@@ -70,6 +72,7 @@ export function App() {
       if (!v) return;
       const next = catchUp(v, Date.now());
       if (next === v) return;
+      if (!document.hidden) attend(next.state);
       put(next);
       if (next.state.tick - v.state.tick > 1) setReading(true);
     };

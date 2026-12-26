@@ -62,3 +62,7 @@ dialog { border:0; padding:0; background:none; color:inherit; width:100%; max-wi
 .roofs { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:.6rem; } .roofs span { flex:1 0 100%; } .roofs button { width:44px; padding:0; } .roofs button[aria-pressed=true] { outline:4px solid var(--candle); outline-offset:1px; }
 @media (min-width:760px) { .goals > ul { grid-template-columns:repeat(3,1fr); } .goals li { grid-template-rows:auto auto 1fr; } }
 button[aria-pressed=true] small { color:inherit; } .grid { align-items:start; } .tile .options { grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); }
+.steward { display:grid; gap:.8rem; justify-items:start; } .steward > * { max-width:100%; } .steward .study,.areas,.crew { width:100%; } .steward h3 { margin:.4rem 0 0; }
+.areas { display:grid; gap:.7rem; } .areas > div { display:grid; gap:.35rem; } .areas small { display:block; } .weights { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; } .weights button { padding:.3rem .1rem; } .crew { display:grid; }
+@media (min-width:760px) { .areas > div { grid-template-columns:1fr 340px; align-items:center; } .crew { grid-template-columns:1fr 1fr; } }
+.boss { display:flex; align-items:center; gap:.8rem; } .boss > :first-child { flex:none; }

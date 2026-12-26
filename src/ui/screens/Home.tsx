@@ -17,7 +17,7 @@ import { Profile } from './Profile.tsx';
 import { Work, levelName } from './Works.tsx';
 
 /** Lugar del plano donde se hace cada tarea. */
-const PLACE: Record<TaskKind, Place> = { lead: 'tower', meditate: 'meditationHall', chop: 'forest', gather: 'forest', fish: 'river', mine: 'mine', garden: 'garden', tend: 'pens', grind: 'mill', cook: 'kitchen', distill: 'laboratory', craft: 'workshop', copy: 'library', restore: 'library', heal: 'infirmary', stargaze: 'observatory', summon: 'summoningCircle', forge: 'runeForge', necromancy: 'necroTower', weave: 'weavery', teach: 'classroom', learn: 'classroom' };
+const PLACE: Record<TaskKind, Place> = { lead: 'tower', manage: 'tower', meditate: 'meditationHall', chop: 'forest', gather: 'forest', fish: 'river', mine: 'mine', garden: 'garden', tend: 'pens', grind: 'mill', cook: 'kitchen', distill: 'laboratory', craft: 'workshop', copy: 'library', restore: 'library', heal: 'infirmary', stargaze: 'observatory', summon: 'summoningCircle', forge: 'runeForge', necromancy: 'necroTower', weave: 'weavery', teach: 'classroom', learn: 'classroom' };
 /** Pantalla con más detalle de algunos lugares. */
 const MORE: Partial<Record<Place, [Tab, string]>> = { garden: ['land', 'Ver los bancales'], pens: ['land', 'Ver las criaturas'], library: ['library', 'Ver los grimorios'], warehouse: ['stores', 'Ver el almacén'], granary: ['stores', 'Ver el almacén'], cellar: ['stores', 'Ver el almacén'], kitchen: ['stores', 'Ver la comida'], yard: ['mages', 'Repartir tareas'] };
 

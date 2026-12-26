@@ -10,8 +10,10 @@ import { resolve } from './events.ts';
 import { addCreature, worth } from './herd.ts';
 import { updateScore } from './score.ts';
 import { depart, travelError } from './travel.ts';
-import { PLAYER, buyPrice, canStand, hide, createWorld, dealt, letterCost, letterDays, mood, offersOf, rivalOf, sellPrice, taxOf, vacate } from './world.ts';
+import { PLAYER, buyPrice, canStand, hide, createWorld, dealt, letterCost, letterDays, mood, offersOf, rivalOf, sellPrice, vacate } from './world.ts';
 import { adorn, bookFor, buildCost, improve, needsSite, paint } from './build.ts';
+import { buy, sell } from './trade.ts';
+import { appoint, instruct, release } from './steward.ts';
 import { checkGoals, openGoals, swapGoal } from './goals.ts';
 export { bookFor, buildCost, buyPrice, needsSite, sellPrice };
 
@@ -30,7 +32,7 @@ export function newGame({ school, seed, orientation, region = 'castile-aragon' }
     forest: 100, villagers: 0, tithePenaltyUntil: 0, guards: B.guards.count,
     event: null, lastEventDay: 0, lastVillageDay: 0, lastRecruitDay: 0, recruitBlockedUntil: 0, successionBy: null,
     sites: {}, rivals: [], offices: {}, letters: [], fair: null, glut: {}, candidate: false, ballot: null, lastApprenticeDay: 0,
-    score: 0, schoolLevel: 1, chronicle: [], goals: [], recentGoals: [], goalSwaps: [], prestige: 0, tally: {},
+    score: 0, schoolLevel: 1, chronicle: [], goals: [], recentGoals: [], goalSwaps: [], prestige: 0, tally: {}, steward: null, seen: 0,
   };
   const build = (id: string, level = 1) => { s.buildings[id] = { level, condition: 100, work: null }; if (level) place(s, id); };
   for (const id in BUILDINGS) build(id, BUILDINGS[id]!.initial ? 1 : 0);
@@ -103,7 +105,7 @@ export function upgrade(s: GameState): GameState {
   }
   s.originals ??= [];
   if (s.rivals.some((r) => !r.treasure)) hide(s);
-  s.tally ??= {}; s.prestige ??= 0; s.goalSwaps ??= []; s.recentGoals ??= [];
+  s.tally ??= {}; s.prestige ??= 0; s.goalSwaps ??= []; s.recentGoals ??= []; s.steward ??= null; s.seen ??= s.tick;
   if (!s.goals) { s.goals = []; openGoals(s); }
   // Las criaturas de antes no tenían edad de morir: ninguna empieza pasada la mitad de su vida.
   for (const c of s.creatures) if (c.life === undefined) { const life = CREATURES[c.kind]!.life; Object.assign(c, { health: 100, care: 0.5, touch: 0, life, worn: Math.min(day - c.born, life / 2) }); }
@@ -125,6 +127,7 @@ function run(s: GameState, c: Command): string | null {
       if (mages.length !== c.mageIds.length || c.schedule.length !== SLOTS) return 'bad-argument';
       for (const m of mages) for (const t of c.schedule) if (t) { const e = taskError(s, m, t); if (e) return e; }
       for (const m of mages) m.schedule = structuredClone(c.schedule);
+      release(s, c.mageIds);
       return null;
     }
     case 'build': {
@@ -153,28 +156,8 @@ function run(s: GameState, c: Command): string | null {
       p.crop = c.crop;
       return null;
     }
-    case 'buy': {
-      if (!PRODUCTS[c.product] || !(c.qty > 0) || !Number.isInteger(c.qty)) return 'bad-argument';
-      const cost = Math.ceil(buyPrice(s, c.product) * c.qty);
-      if (s.gold < cost) return 'cannot-afford';
-      if (room(s, c.product) < c.qty) return 'no-room';
-      s.gold -= cost; add(s, c.product, c.qty, PRODUCTS[c.product]!.store === 'cellar' && c.product !== 'cheese' ? 2 : 0);
-      return null;
-    }
-    case 'sell': {
-      if (!PRODUCTS[c.product] || !(c.qty > 0) || !Number.isInteger(c.qty)) return 'bad-argument';
-      if (usable(s, c.product) < c.qty) return 'not-enough';
-      // Se vende primero lo que antes caduca, igual que take().
-      let left = c.qty, gold = 0;
-      for (const l of s.store[c.product]!.filter((x) => x.ready <= day).sort((a, b) => (a.expires ?? Infinity) - (b.expires ?? Infinity) || a.made - b.made)) {
-        const n = Math.min(left, l.qty); gold += n * sellPrice(s, c.product, l.stars, c.qty); left -= n;
-        if (!left) break;
-      }
-      take(s, c.product, c.qty); s.gold += Math.floor(gold);
-      s.glut[c.product] = (s.glut[c.product] ?? 0) + PRODUCTS[c.product]!.price * c.qty;
-      s.offices[s.region]!.treasury += (gold * taxOf(s)) / (1 - taxOf(s));
-      return null;
-    }
+    case 'buy': return buy(s, c.product, c.qty);
+    case 'sell': return sell(s, c.product, c.qty);
     case 'buyCreature': {
       const def = CREATURES[c.kind];
       if (!def || (c.sex !== 'm' && c.sex !== 'f')) return 'bad-argument';
@@ -269,6 +252,8 @@ function run(s: GameState, c: Command): string | null {
     case 'improve': return improve(s, c.building, c.upgrade);
     case 'adorn': return adorn(s, c.building, c.ornament);
     case 'paint': return paint(s, c.building, c.roof);
+    case 'nameSteward': return appoint(s, c.mageId);
+    case 'orderSteward': return instruct(s, c);
     case 'swapGoal': return swapGoal(s, c.term);
     case 'stand': {
       if (s.offices[s.region]!.holder === PLAYER) return 'bad-argument';

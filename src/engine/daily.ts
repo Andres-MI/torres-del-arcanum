@@ -10,6 +10,7 @@ import { journey } from './travel.ts';
 import { checkGoals } from './goals.ts';
 import { closeWorld } from './world.ts';
 import { dailyEvents } from './events.ts';
+import { closeSteward } from './steward.ts';
 import { updateScore } from './score.ts';
 
 const foods = (group: string): string[] => Object.keys(PRODUCTS).filter((p) => PRODUCTS[p]!.food === group);
@@ -230,9 +231,11 @@ export function closeDay(s: GameState): void {
     m.skills[k] = Math.min(100, m.skills[k] + study * (1 - m.skills[k] / 100));
   }
   checkGoals(s);
+  const managed = s.mages.some((m) => m.done.includes('manage'));
   for (const m of s.mages) {
     const next: Mage['streak'] = {};
     for (const k of m.done) next[k] = (m.streak[k] ?? 0) + 1;
     m.streak = next; m.done = [];
   }
+  closeSteward(s, managed);
 }
