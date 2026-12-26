@@ -29,6 +29,8 @@ export type Rival = { id: number; place: string; region: string; kind: RivalKind
 export type Office = { holder: number | null; popularity: number; tax: number; treasury: number; election: number | null };
 export type Letter = { rival: number; kind: 'permit' | 'vote' | 'gift'; due: number };
 
+/** De dónde viene y cómo es. `seen`: cuántos rasgos se le conocen; `sure`: ya se sabe qué aprende deprisa (`up`) y qué le cuesta (`down`). */
+export type Past = { origin: string; hint: string; up: Skill; down: Skill; traits: string[]; seen: number; sure: boolean };
 export type Mage = {
   id: number; name: string; sex: Sex; script: string; rank: Rank;
   /** Día absoluto de nacimiento (negativo si nació antes de empezar la partida). */
@@ -40,6 +42,7 @@ export type Mage = {
   done: TaskKind[];
   streak: Partial<Record<TaskKind, number>>;
   look: Appearance;
+  past: Past;
   /** false mientras es un recién llegado sin tarea: se dibuja con figura de recluta. */
   settled: boolean;
   isolatedUntil: number;

@@ -2,6 +2,7 @@
 import type { GameState, Mage } from '../shared/types.ts';
 import { B, CREATURES, PRODUCTS, REGIONS } from './data.ts';
 import { add, chance, clamp, dayOf, hasBook, levelOf, log, take, usable } from './core.ts';
+import { factor, own } from './persona.ts';
 import { effort, train } from './mages.ts';
 import { canCopy, scriptFactor } from './tasks.ts';
 import { booksOf, copyFee, daysTo, examOdds, isMaster, mood, rivalOf } from './world.ts';
@@ -19,6 +20,8 @@ export const packFor = (s: GameState, key: string): Record<(typeof MATERIAL)[num
   const tens = pagesLeft(s, key) / B.copy.perPages;
   return { parchment: Math.ceil(tens * B.copy.parchment), ink: Math.ceil(tens * B.copy.ink), quill: Math.ceil(tens * B.copy.quill) };
 };
+/** Días de ida de un mago; los andariegos van más deprisa. */
+export const tripDays = (s: GameState, m: Mage, region: string, griffin?: boolean, seen = false): number => Math.max(1, Math.round(daysTo(s, region, griffin) * factor(m, 'travel', seen)));
 export type Plan = { mageId: number; rival: number; purpose: 'visit' | 'copy'; book?: string; griffin?: boolean };
 
 /** Motivo por el que no puede salir de viaje, o null. */
@@ -44,7 +47,7 @@ export function travelError(s: GameState, p: Plan): string | null {
   return Object.entries(packFor(s, p.book!)).some(([k, q]) => usable(s, k) < q) ? 'not-enough' : null;
 }
 export function depart(s: GameState, p: Plan): void {
-  const m = s.mages.find((x) => x.id === p.mageId)!, r = rivalOf(s, p.rival)!, days = daysTo(s, r.region, p.griffin);
+  const m = s.mages.find((x) => x.id === p.mageId)!, r = rivalOf(s, p.rival)!, days = tripDays(s, m, r.region, p.griffin);
   let rations = 0;
   // Se lleva lo que más abunda, una ración por día de camino.
   for (; rations < days * 2; rations++) {
@@ -66,7 +69,7 @@ export function journey(s: GameState, m: Mage): boolean {
   const t = m.trip!, r = rivalOf(s, t.rival), b = B.travel;
   if (t.phase === 'stay' && r) {
     if (t.purpose === 'visit') {
-      mood(r, b.visit + m.skills.presence / 12); m.skills.scripts = clamp(m.skills.scripts + (REGIONS[r.region]!.script === m.script ? 0.5 : 2), 0, 100);
+      mood(r, (b.visit + m.skills.presence / 12) * factor(m, 'visit')); m.skills.scripts = clamp(m.skills.scripts + (REGIONS[r.region]!.script === m.script ? 0.5 : 2), 0, 100);
       log(s, 2, 'trip.visit', { name: m.name, rivalKind: r.kind, place: r.place });
       t.phase = 'back'; t.daysLeft = t.days; return true;
     }
@@ -81,7 +84,7 @@ export function journey(s: GameState, m: Mage): boolean {
       log(s, 3, 'trip.exam.yes', data);
     }
     const script = scriptFactor(s, m, REGIONS[r.region]!.script);
-    for (let i = 0; i < 4 && t.paper > 0; i++) { const n = Math.min(t.paper, B.copy.pagesPerSlot * effort(m, 'talent') * script); t.paper -= n; t.pages += n; train(m, 'copy', 'talent'); }
+    for (let i = 0; i < 4 && t.paper > 0; i++) { const n = Math.min(t.paper, B.copy.pagesPerSlot * effort(m, 'talent') * own(m, 'copy') * script); t.paper -= n; t.pages += n; train(m, 'copy', 'talent'); }
     if (t.paper <= 1e-6) { t.phase = 'back'; t.daysLeft = t.days; }
     return true;
   }

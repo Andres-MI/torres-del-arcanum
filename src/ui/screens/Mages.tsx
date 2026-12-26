@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Game } from '../App.tsx';
 import type { GameState, Mage, Schedule, Skill, Task, TaskKind } from '../../shared/types.ts';
-import { ageOf, dayOf, hasBook } from '../../engine/core.ts';
+import { ageOf, dayOf, hasBook, seasonOf } from '../../engine/core.ts';
+import { knack } from '../../engine/persona.ts';
 import { maxHealth } from '../../engine/mages.ts';
 import { canCopy, mustTravel, taskError } from '../../engine/tasks.ts';
 import { SPELLS, TASKS } from '../../engine/data.ts';
@@ -9,7 +10,7 @@ import { ILL, SKILL, SLOTS, taskName } from '../es.ts';
 import { Figure } from '../sprites/Figure.tsx';
 import { Sheet } from '../Sheet.tsx';
 import { Bar } from '../Bar.tsx';
-import { Profile, title } from './Profile.tsx';
+import { Profile, title, traitNames } from './Profile.tsx';
 
 function options(s: GameState, m: Mage): Task[] {
   const list: Task[] = [];
@@ -21,6 +22,12 @@ function options(s: GameState, m: Mage): Task[] {
     else { list.push({ kind }); if (kind === 'garden') list.push({ kind, arg: 'hay' }); }
   }
   return list.filter((t) => !taskError(s, m, t));
+}
+/** Lo que sus rasgos conocidos suman o restan en una tarea y franja, contando con quién coincide. */
+function edge(s: GameState, m: Mage, t: Task, slot: number): string {
+  if (['lead', 'meditate', 'teach', 'learn', 'restore', 'stargaze'].includes(t.kind)) return '';
+  const mates = s.mages.filter((o) => o !== m && !o.trip && o.schedule[slot]?.kind === t.kind), n = Math.round((knack(m, t.kind, slot, seasonOf(dayOf(s)) === 'winter', mates, true) - 1) * 100);
+  return n ? ` (${n > 0 ? '+' : '−'}${Math.abs(n)} %)` : '';
 }
 export function Mages({ s, act }: Game) {
   const [slot, setSlot] = useState<{ id: number; i: number } | null>(null), [open, setOpen] = useState<number | null>(null);
@@ -36,6 +43,7 @@ export function Mages({ s, act }: Game) {
         <button key={x.id} className="mini" onClick={() => setOpen(x.id)}>
           <b>{x.name}</b><Figure look={x.look} label="" />
           <span>{title(x)}, {ageOf(x, day)} años{x.trip && <em className="busy">. De viaje</em>}{x.illness && <em className="warn">. {ILL[x.illness.level]}</em>}</span>
+          <span className="traits">{traitNames(x).join('. ')}</span>
           <Bar label="Salud" value={x.health} max={maxHealth(x, day)} /><Bar label="Maná" value={x.focus} max={100} />
           <span className="six">{(Object.keys(SKILL) as Skill[]).map((k) => <Bar key={k} label={SKILL[k]} value={x.skills[k]} max={100} plain />)}</span>
         </button>))}</div>}
@@ -47,8 +55,8 @@ export function Mages({ s, act }: Game) {
           <div className="slots">{x.schedule.map((t, i) => <button key={i} data-empty={!t || undefined} data-now={i === s.tick % 4 || undefined} onClick={() => setSlot({ id: x.id, i })}><small>{SLOTS[i]}</small>{taskName(t)}</button>)}</div>
         </article>))}</div></>}
       {m && slot && <Sheet title={`${m.name.split(' ')[0]}, ${SLOTS[slot.i]}`} onClose={() => setSlot(null)}>
-        <div className="options"><button onClick={() => change(null)}>Nada</button>{options(s, m).map((t) => { const sk = TASKS[t.kind].skill; return <button key={taskName(t)} onClick={() => change(t)}>{taskName(t)}{sk && <small>{SKILL[sk]} {Math.round(m.skills[sk])}</small>}</button>; })}</div>
-        <p className="note">Solo aparecen las tareas que puede hacer con los edificios actuales. Si falta material o sitio, esa franja se pierde.</p>
+        <div className="options"><button onClick={() => change(null)}>Nada</button>{options(s, m).map((t) => { const sk = TASKS[t.kind].skill; return <button key={taskName(t)} onClick={() => change(t)}>{taskName(t)}{sk && <small>{SKILL[sk]} {Math.round(m.skills[sk])}{edge(s, m, t, slot.i)}</small>}</button>; })}</div>
+        <p className="note">Solo salen las tareas que puede hacer con los edificios de ahora. El porcentaje es lo que ponen o quitan sus rasgos, los del resto de magos de esa tarea y la franja. Si falta material o sitio, la franja se pierde.</p>
       </Sheet>}
       {who && <Profile s={s} act={act} m={who} onClose={() => setOpen(null)} />}
     </>

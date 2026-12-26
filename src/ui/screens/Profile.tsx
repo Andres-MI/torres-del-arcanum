@@ -6,7 +6,7 @@ import { dietOf } from '../../engine/daily.ts';
 import { maxHealth } from '../../engine/mages.ts';
 import { studyError } from '../../engine/game.ts';
 import { B, SPECIALTIES } from '../../engine/data.ts';
-import { BUILDING, ERROR, FOOD, ILL, MONTHS, RANK, SKILL, SKILL_USE, SPECIALTY, tripLine } from '../es.ts';
+import { BUILDING, ERROR, FOOD, ILL, MONTHS, HINT, ORIGIN, RANK, SKILL, SKILL_USE, SPECIALTY, TRAIT, tripLine } from '../es.ts';
 import { Bar } from '../Bar.tsx';
 import { Sheet } from '../Sheet.tsx';
 import { Figure } from '../sprites/Figure.tsx';
@@ -14,6 +14,15 @@ import { Figure } from '../sprites/Figure.tsx';
 const date = (day: number) => { const d = dateOf(day * PER_DAY); return `${d.day} de ${MONTHS[d.month - 1]} de ${d.year}`; };
 
 export const title = (m: Mage) => { const g = m.sex === 'f' ? 1 : 0; return RANK[m.rank][g] + (m.specialty ? `, ${SPECIALTY[m.specialty][g].toLowerCase()}` : ''); };
+/** Nombre de los rasgos que ya se le conocen. */
+export const traitNames = (m: Mage) => m.past.traits.slice(0, m.past.seen).map((t) => TRAIT[t]![m.sex === 'f' ? 1 : 0]);
+/** De dónde viene, cómo es y qué se le intuye. */
+function Story({ m }: { m: Mage }) {
+  const p = m.past, [skill, n] = p.hint.split('.') as [Skill, string];
+  return <section className="story"><p>{ORIGIN[p.origin]} {HINT[skill]![Number(n)]}</p>
+    <ul>{p.traits.slice(0, p.seen).map((t, i) => <li key={t}><b>{traitNames(m)[i]}.</b> {TRAIT[t]![2]}</li>)}{p.seen < p.traits.length && <li className="note">Hay algo más que no ha contado. Saldrá con el trato.</li>}</ul>
+    <p className="note">{p.sure ? `Aprende deprisa ${SKILL[p.up]}. Le cuesta ${SKILL[p.down]}.` : 'Aún no se sabe qué aprende más deprisa. Lo que se cuenta suele dar una pista, aunque no siempre buena.'}</p></section>;
+}
 /** Ficha de un mago. */
 export function Profile({ s, act, m, onClose }: Pick<Game, 's' | 'act'> & { m: Mage; onClose: () => void }) {
   const [leaving, setLeaving] = useState(false), day = dayOf(s), g = m.sex === 'f' ? 1 : 0;
@@ -25,6 +34,7 @@ export function Profile({ s, act, m, onClose }: Pick<Game, 's' | 'act'> & { m: M
       {m.enlightened && <p className="busy">Ha alcanzado la iluminación.</p>}
       {m.trip && <p className="busy">{tripLine(s, m.trip)}</p>}
       {m.illness && <p className="warn">{ILL[m.illness.level]}, {m.illness.days} días.</p>}
+      <Story m={m} />
       <div className="pair"><Bar label="Salud" value={m.health} max={maxHealth(m, day)} /><Bar label="Maná" value={m.focus} max={100} /></div>
       <div className="skills">{(Object.keys(SKILL) as Skill[]).map((k) => <div key={k}><Bar label={SKILL[k]} value={m.skills[k]} max={100} plain /><small>{SKILL_USE[k]}</small></div>)}</div>
       {!m.specialty && m.rank !== 'apprentice' && <details><summary>Estudiar una especialidad ({B.advanced.studyGold.toLocaleString('es')} oro, para siempre)</summary><ul className="study">{(Object.keys(SPECIALTIES) as Specialty[]).map((k) => { const d = SPECIALTIES[k], e = studyError(s, m, k); return <li key={k}><div><b>{SPECIALTY[k][g]}</b><small>{Object.entries(d.needs).map(([q, n]) => `${SKILL[q as Skill]} ${n}`).join(', ')}. Trabaja en: {BUILDING[d.building]![0]}</small>{e && <small className="warn">{e === 'missing-building' ? 'Falta construir el edificio.' : ERROR[e]}</small>}</div><button disabled={!!e} onClick={() => act({ type: 'specialize', mageId: m.id, specialty: k })}>Estudiar</button></li>; })}</ul></details>}

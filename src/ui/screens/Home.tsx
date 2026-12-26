@@ -42,7 +42,7 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
   const sickBeasts = s.creatures.filter((c) => c.ill !== undefined).length;
   if (sickBeasts) notes.push([sickBeasts === 1 ? 'Hay una criatura enferma.' : `Hay ${sickBeasts} criaturas enfermas.`, 'land']);
   if (ill) notes.push([ill === 1 ? 'Hay un mago enfermo.' : `Hay ${ill} magos enfermos.`, 'mages']);
-  if (isLent(day)) notes.push(['Cuaresma: quien come carne pierde maná. Vale pescado o legumbre.', 'stores']);
+  if (isLent(day)) notes.push(['Cuaresma: quien come carne pierde maná. Puede comer pescado o legumbre.', 'stores']);
   if (s.offices[s.region]!.election !== null) notes.push(['Hay elecciones a Magíster.', 'world']);
   if (empty) notes.push([empty === 1 ? 'Hay un bancal del huerto sin plantar.' : `Hay ${empty} bancales del huerto sin plantar.`, 'land']);
   if (s.gold < due) notes.push([`No hay oro para los pagos del mes (${due}).`, 'stores']);
@@ -53,11 +53,11 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
         <div className="row">{ev.options.map((o, i) => { const can = EVENTS[s.event!.kind]!.options[i]!.can; return <button key={o} disabled={!!can && !can(s)} onClick={() => act({ type: 'resolveEvent', option: i })}>{o.replace('{name}', who)}</button>; })}</div></section>}
       {s.successionBy !== null && <section className="event"><h2>La torre está vacía</h2><p>Hay que elegir quién dirige la escuela. Si no, lo hará quien tenga más Presencia.</p>
         <div className="row">{s.mages.filter((m) => m.rank === 'mage').map((m) => <button key={m.id} onClick={() => act({ type: 'chooseArchmage', mageId: m.id })}>{m.name} ({Math.round(m.skills.presence)})</button>)}</div></section>}
-      {!s.mages.length && <section className="event"><h2>No queda nadie</h2><p>La escuela está en silencio. En Ajustes puedes fundar otra.</p></section>}
+      {!s.mages.length && <section className="event"><h2>No queda nadie</h2><p>La escuela se ha quedado vacía. En Ajustes puedes fundar otra.</p></section>}
       {placing && <section className="event"><h2>{BUILDING[placing]![0]}</h2><p>Toca en el plano la parcela donde irá la obra.</p><button onClick={() => place(null)}>Dejarlo</button></section>}
       <SchoolMap s={s} at={at} onOpen={tap} placing={!!placing} />
       <div className="columns">
-        <section><h2>Pendiente</h2>{notes.length ? <ul className="notes">{notes.map(([t, tab]) => <li key={t}><button onClick={() => go(tab)}>{t}</button></li>)}</ul> : <p>Todo en orden. Resulta sospechoso.</p>}</section>
+        <section><h2>Pendiente</h2>{notes.length ? <ul className="notes">{notes.map(([t, tab]) => <li key={t}><button onClick={() => go(tab)}>{t}</button></li>)}</ul> : <p>No hay nada pendiente.</p>}</section>
         <section><h2>Cuentas</h2><dl><dt>Maná medio</dt><dd>{Math.round(averageFocus(s))}</dd><dt>Magos</dt><dd>{s.mages.length} de {beds(s)}</dd><dt>De viaje</dt><dd>{s.mages.filter((m) => m.trip).length}</dd><dt>Comida</dt><dd>{foodDays} días</dd><dt>Pagos del mes</dt><dd>{due} oro</dd><dt>Nivel de escuela</dt><dd>{s.schoolLevel}</dd><dt>Puntos</dt><dd>{s.score.toLocaleString('es')}</dd></dl></section>
       </div>
       {open && !mage && <Sheet title={OUTSIDE[open]?.[0] ?? BUILDING[open]![0]} onClose={() => setOpen(null)}>
@@ -66,7 +66,7 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
         {OUTSIDE[open] ? <p>{OUTSIDE[open][1]}</p> : <Work s={s} act={act} place={place} id={open} />}
         {MORE[open] && <button className="quiet" onClick={() => go(MORE[open]![0])}>{MORE[open][1]}</button>}
       </Sheet>}
-      {plot !== null && <Sheet title="Parcela libre" onClose={() => setPlot(null)}><p>Terreno llano, bien orientado y sin dueño conocido. ¿Qué se construye aquí?</p>
+      {plot !== null && <Sheet title="Parcela libre" onClose={() => setPlot(null)}><p>Terreno llano y sin dueño conocido. ¿Qué se construye aquí?</p>
         <div className="choices">{Object.keys(s.buildings).filter((id) => needsSite(s, id)).sort((a, b) => Number(!!BUILDINGS[a]!.advanced) - Number(!!BUILDINGS[b]!.advanced)).map((id) => <details key={id}><summary><b>{BUILDING[id]![0]}</b> <small>{buildCost(id, 1).gold.toLocaleString('es')} oro{bookFor(id, 1) && !hasBook(s, 'architecture', 1) ? ', falta el grimorio' : ''}</small></summary><Work s={s} act={act} place={place} id={id} site={plot} onDone={() => setPlot(null)} /></details>)}</div></Sheet>}
       {mage && <Profile s={s} act={act} m={mage} onClose={() => setChosen(null)} />}
       <section><h2>Crónica</h2><ol className="chronicle">{s.chronicle.filter((e) => e.weight > 1).slice(-4).reverse().map((e, i) => <li key={i} data-weight={e.weight}><span>{line(e)}</span></li>)}</ol><button className="quiet" onClick={openChronicle}>Leer la crónica</button></section>

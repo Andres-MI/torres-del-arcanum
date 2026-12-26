@@ -1,0 +1,22 @@
+{
+  "earlyBird":   { "slot": [1.15, 1, 1, 0.9], "not": ["nightOwl"] },
+  "nightOwl":    { "slot": [0.85, 1, 1, 1.2], "not": ["earlyBird"] },
+  "glutton":     { "eats": 2, "skill": { "vigor": 1.15 } },
+  "ironStomach": { "stomach": 1 },
+  "quiet":       { "meditate": 1.25, "teach": 10, "not": ["chatterbox"] },
+  "clumsy":      { "task": { "tend": 0.6 }, "not": ["beastFriend"] },
+  "beastFriend": { "task": { "tend": 1.35 }, "not": ["clumsy"] },
+  "wanderer":    { "travel": 0.75, "meditate": 0.9 },
+  "gloomy":      { "gloom": 1, "task": { "copy": 1.15 } },
+  "curious":     { "learn": 1.35, "accident": 2 },
+  "steadyHand":  { "task": { "copy": 1.12, "craft": 1.12 } },
+  "hardy":       { "health": 10, "not": ["sickly"] },
+  "sickly":      { "health": -10, "learn": 1.15, "not": ["hardy"] },
+  "greenThumb":  { "task": { "garden": 1.25 } },
+  "lazy":        { "skill": { "vigor": 0.85 }, "meditate": 1.15 },
+  "chilly":      { "winter": 0.88 },
+  "charmer":     { "visit": 1.6, "exam": 0.08 },
+  "loner":       { "alone": 1.12, "company": 0.9, "not": ["goodFellow", "chatterbox"] },
+  "chatterbox":  { "others": 0.93, "visit": 1.4, "not": ["loner", "quiet", "goodFellow"] },
+  "goodFellow":  { "others": 1.07, "not": ["loner", "chatterbox"] }
+}

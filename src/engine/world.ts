@@ -1,5 +1,6 @@
 /** El mundo fuera de la escuela: regiones, escuelas rivales, precios, cartas y Magísteres (§14, §16, §18). */
 import type { GameState, Letter, Mage, Office, Rival, RivalKind } from '../shared/types.ts';
+import { bonus } from './persona.ts';
 import { B, NAMES, PRODUCTS, REGIONS, SPELLS } from './data.ts';
 import { YEAR, archmage, chance, clamp, dayOf, int, levelOf, log, pick, random, seasonOf } from './core.ts';
 
@@ -144,7 +145,7 @@ export const isMaster = (key: string): boolean => Number(key.split(':')[1]) >= B
 /** Derechos de copia. El examen de un nivel IV se paga aparte y no se devuelve. */
 export const copyFee = (r: Rival, key = ''): number => Math.round((B.travel.fee * (1 - r.attitude / 100)) / 10) * 10 + (isMaster(key) ? B.travel.fee * B.travel.masterFee : 0);
 /** Probabilidad de aprobar el examen de una escuela para copiar su nivel IV. */
-export const examOdds = (m: Mage): number => clamp(B.travel.examBase + (m.skills.talent - B.copy.talent[3]! + m.skills.erudition - B.copy.erudition[3]!) / B.travel.examSkill + m.skills.presence / B.travel.examPresence, 0.05, 0.95);
+export const examOdds = (m: Mage, seen = false): number => clamp(bonus(m, 'exam', seen) + B.travel.examBase + (m.skills.talent - B.copy.talent[3]! + m.skills.erudition - B.copy.erudition[3]!) / B.travel.examSkill + m.skills.presence / B.travel.examPresence, 0.05, 0.95);
 
 // --- Magíster regional (§18) ---
 /** Escuelas de la región por puntos, con la del jugador si es la suya. */

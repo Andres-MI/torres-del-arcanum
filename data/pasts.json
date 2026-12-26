@@ -1,0 +1,8 @@
+{
+  "mill": "vigor", "quarry": "vigor", "smithy": "vigor",
+  "shepherd": "dexterity", "juggler": "dexterity", "bakery": "dexterity",
+  "well": "talent", "belfry": "talent", "witch": "talent",
+  "ledger": "erudition", "convent": "erudition", "barber": "erudition",
+  "crier": "presence", "noble": "presence", "inn": "presence",
+  "pilgrim": "scripts", "ship": "scripts", "contracts": "scripts"
+}

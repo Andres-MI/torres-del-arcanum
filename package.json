@@ -1,6 +1,6 @@
 {
   "name": "torres-del-arcanum",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,6 +14,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview:map": "node tools/preview/map.ts",
+    "parchment": "node tools/preview/parchment.ts",
     "icons": "node tools/preview/icon.ts",
     "android": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
   },

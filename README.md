@@ -3,7 +3,7 @@
 Juego de gestión en tiempo real: diriges una escuela de magia en la Europa medieval.
 Organiza el día de tus magos, copia hechizos en otras escuelas, recolecta ingredientes, cría e invoca criaturas, destila pociones y asciende hasta Archimago Supremo.
 
-> Estado: fase 2 jugable. Ocho regiones con 96 escuelas rivales, viajes, cartas, trueque y elecciones a Magíster.
+> Estado: fase 2 jugable. Ocho regiones con 96 escuelas rivales, viajes, cartas, trueque y elecciones a Magíster. Cada mago tiene su pasado y sus rasgos.
 
 ## Probarlo
 ```
@@ -18,6 +18,7 @@ En Ajustes hay un modo de prueba que adelanta el tiempo.
 | `npm run sim -- 5 3` | Simula 5 años con 3 partidas por orientación |
 | `npm run build` | Genera la versión web en `dist/`, instalable y sin conexión |
 | `npm run android` | Genera la app de prueba en `android/app/build/outputs/apk/debug/` (pide JDK 21 y el SDK de Android 36) |
+| `npm run parchment` | Rehace el pergamino de los menús |
 | `npm run icons` | Rehace los iconos a partir del plano |
 
 ## Plataformas

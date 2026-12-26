@@ -3,6 +3,7 @@ import type { Game } from '../App.tsx';
 import type { Creature, Sex } from '../../shared/types.ts';
 import { dayOf, freeRoom, housing, penRoom, seasonOf, usable } from '../../engine/core.ts';
 import { CREATURES, CROPS } from '../../engine/data.ts';
+import { own } from '../../engine/persona.ts';
 import { daysLeft, isAdult, isOld, keeping, worth } from '../../engine/herd.ts';
 import { Bar } from '../Bar.tsx';
 import { CREATURE, CREATURE_USE, PRODUCT, SEASON } from '../es.ts';
@@ -23,10 +24,10 @@ export function Land({ s, act }: Game) {
           {p.phase === 'growing' && <button disabled={usable(s, 'growthTonic') < 1} onClick={() => act({ type: 'usePotion', potion: 'growthTonic', plot: i })}>Usar tónico de crecimiento</button>}
         </article>))}</div>
       <h2>Criadero <small>{penRoom(s) - freeRoom(s, 'emberHen')} de {penRoom(s)}</small></h2>
-      {!penRoom(s) && !housing(s, 'griffin') ? <p>Sin criadero no hay criaturas. Se construye en Obras.</p> : <><p className="note">{keepers.length ? `Las cuida ${keepers.map((m) => `${m.name} (${keeping(m) > 0.75 ? 'muy bien' : keeping(m) > 0.5 ? 'bien' : 'regular'})`).join(', ')}.` : 'No las cuida nadie.'} {!noon && s.creatures.length > 0 && 'Comen en Cénit: sin un cuidador en esa franja pasan hambre. '}Cuanto más Maña y maná tenga el cuidador y más franjas les dedique, más viven y menos enferman. Llenar el criadero también las enferma.</p><div className="grid">{Object.entries(CREATURES).filter(([k]) => housing(s, k)).map(([kind, d]) => {
+      {!penRoom(s) && !housing(s, 'griffin') ? <p>Sin criadero no hay criaturas. Se construye en Obras.</p> : <><p className="note">{keepers.length ? `Las cuida ${keepers.map((m) => `${m.name} (${keeping(m, own(m, 'tend', true)) > 0.75 ? 'muy bien' : keeping(m, own(m, 'tend', true)) > 0.5 ? 'bien' : 'regular'})`).join(', ')}.` : 'No las cuida nadie.'} {!noon && s.creatures.length > 0 && 'Comen en Cénit: sin un cuidador en esa franja pasan hambre. '}Viven más y enferman menos si el cuidador tiene Maña y maná y les dedica varias franjas. Con el criadero lleno enferman más.</p><div className="grid">{Object.entries(CREATURES).filter(([k]) => housing(s, k)).map(([kind, d]) => {
         const herd = s.creatures.filter((c) => c.kind === kind), split = s.separated.includes(kind), ill = herd.filter((c) => c.ill !== undefined).length, old = herd.filter(isOld).length, care = herd.reduce((t, c) => t + c.care, 0) / Math.max(1, herd.length);
         return <article key={kind} className="tile"><h3>{CREATURE[kind]} <small>{herd.length}</small></h3>
-          <p className="note">{Object.keys(d.feed).length ? `Come ${Object.entries(d.feed).map(([p, q]) => `${q.toLocaleString('es')} de ${PRODUCT[p]!.toLowerCase()}`).join(' y ')} al día.` : 'Come lo que encuentra. Mejor no mirar.'} {CREATURE_USE[kind]} Vive unos {span(d.life)}.</p>
+          <p className="note">{Object.keys(d.feed).length ? `Come ${Object.entries(d.feed).map(([p, q]) => `${q.toLocaleString('es')} de ${PRODUCT[p]!.toLowerCase()}`).join(' y ')} al día.` : 'Se busca la comida sin ayuda.'} {CREATURE_USE[kind]} Vive unos {span(d.life)}.</p>
           {herd.length > 0 && <Bar label="Cuidado" value={care * 100} max={100} />}
           {(ill > 0 || old > 0) && <p className={ill ? 'warn' : 'note'}>{[ill > 0 && `${ill} ${ill === 1 ? 'enferma' : 'enfermas'}`, old > 0 && `${old} ya mayores`].filter(Boolean).join('. ')}.</p>}
           {herd.length > 0 && <details open={herd.length < 5 || undefined}><summary>Ver {herd.length === 1 ? 'la única' : `las ${herd.length}`}</summary><ul className="herd">{[...herd].sort((x, y) => Number(y.ill !== undefined) - Number(x.ill !== undefined) || y.worn / y.life - x.worn / x.life).map((c) => { const adult = isAdult(s, c); return <li key={c.id}><span>{state(c)}<small>Salud {Math.round(c.health)}. Le quedan unos {span(daysLeft(c))}</small></span>

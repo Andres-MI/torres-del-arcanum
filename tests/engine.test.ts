@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advance, apply, buildCost, newGame, pendingTicks, upgrade } from '../src/engine/game.ts';
 import { ageOf, add, archmage, beds, dateOf, freeRoom, isLent, moonOf, seasonOf, take, total, usable } from '../src/engine/core.ts';
+import { aptitude, factor, knack, own } from '../src/engine/persona.ts';
 import { effort, focusFactor, maxHealth, skillFactor } from '../src/engine/mages.ts';
 import { dietOf, focusStep, schoolMeditation } from '../src/engine/daily.ts';
 import { canCopy, taskError } from '../src/engine/tasks.ts';
@@ -10,7 +11,7 @@ import { addCreature, daysLeft, isAdult, wear, worth } from '../src/engine/herd.
 import { resolve } from '../src/engine/events.ts';
 import { booksOf, copyFee, examOdds, holders, hops, offersOf, priceFactor, sellPrice } from '../src/engine/world.ts';
 import { computeScore } from '../src/engine/score.ts';
-import { B, CREATURES, LOOKS, REGIONS, SITES, SPELLS } from '../src/engine/data.ts';
+import { B, CREATURES, LOOKS, REGIONS, SITES, SPELLS, TRAITS } from '../src/engine/data.ts';
 import type { GameState, Orientation, Task } from '../src/shared/types.ts';
 
 const game = (orientation: Orientation = 'scribes', seed = 1) => newGame({ school: 'Prueba', seed, orientation });
@@ -128,6 +129,7 @@ describe('§6-§10 Tareas y producción', () => {
   it('talar produce base × habilidad × foco', () => {
     const s = game(), m = mage(s); s.store.wood = [];
     apply(s, { type: 'setSchedule', mageIds: [m.id], schedule: [{ kind: 'chop' }, null, null, null] });
+    m.past.traits = [];
     const expected = 8 * effort(m, 'vigor');
     advance(s, 1);
     expect(total(s, 'wood') + s.carry.wood!).toBeCloseTo(expected);
@@ -449,5 +451,45 @@ describe('§23.1 Avisos', () => {
       for (const a of list) { const d = new Date(a.at); expect(a.at).toBeGreaterThan(at); expect(d.getHours() >= 9 && d.getHours() * 60 + d.getMinutes() <= 22 * 60).toBe(true); }
     }
     const s = game('breeders'), first = alerts(s, now, now)[0]!; expect(first.entry.key).toBe('creature.starved'); expect(first.at).toBeLessThan(now + (first.entry.tick + 1) * 1800e3);
+  });
+});
+
+describe('§28 Pasado y rasgos', () => {
+  const plain = (s: GameState, traits: string[] = []) => { const m = mage(s); m.past.traits = traits; m.past.seen = traits.length; return m; };
+  it('cada mago llega con pasado y uno o dos rasgos que no se contradicen, y su carácter no toca el azar de la partida', () => {
+    for (let seed = 1; seed < 80; seed++) for (const m of game('scribes', seed).mages) {
+      const [a, b] = m.past.traits; expect(TRAITS[a!]).toBeDefined(); expect(m.past.up).not.toBe(m.past.down);
+      if (b) { expect(b).not.toBe(a); expect(TRAITS[a!]!.not ?? []).not.toContain(b); expect(TRAITS[b]!.not ?? []).not.toContain(a); }
+    }
+    const s = game(), rng = s.rng; delete (s.mages[1] as Partial<GameState['mages'][number]>).past; upgrade(s);
+    expect(s.rng).toBe(rng); expect(s.mages[1]!.past).toMatchObject({ traits: game().mages[1]!.past.traits });
+  });
+  it('las incompatibilidades son mutuas', () => { for (const [k, t] of Object.entries(TRAITS)) for (const o of t.not ?? []) expect(TRAITS[o]!.not, `${o} y ${k}`).toContain(k); });
+  it('la franja, el invierno y la compañía cambian lo que rinde', () => {
+    const s = game(), m = plain(s, ['earlyBird']), other = s.mages.find((x) => x !== m)!; other.past.traits = ['goodFellow'];
+    expect(knack(m, 'chop', 0, false, [])).toBeCloseTo(1.15); expect(knack(m, 'chop', 3, false, [])).toBeCloseTo(0.9);
+    expect(knack(m, 'chop', 1, false, [other])).toBeCloseTo(1.07);
+    m.past.traits = ['loner']; expect(knack(m, 'chop', 1, false, [])).toBeCloseTo(1.12); other.past.traits = []; expect(knack(m, 'chop', 1, false, [other])).toBeCloseTo(0.9);
+    m.past.traits = ['chilly']; expect(knack(m, 'chop', 1, true, [])).toBeCloseTo(0.88); expect(knack(m, 'chop', 1, false, [])).toBe(1);
+  });
+  it('en pantalla no se adelanta un rasgo sin descubrir, pero ya actúa', () => {
+    const m = plain(game(), ['curious', 'greenThumb']); m.past.seen = 1;
+    expect(own(m, 'garden')).toBeCloseTo(1.25); expect(own(m, 'garden', true)).toBe(1);
+  });
+  it('el segundo rasgo y lo que aprende deprisa se descubren con el tiempo', () => {
+    const s = game(), m = plain(s, ['curious', 'greenThumb']); m.past.seen = 1; m.past.sure = false; s.gold = 1e6;
+    for (let d = 0; d < 185; d++) { feed(s); for (const x of s.mages) { x.health = 100; x.illness = null; x.focus = 60; } advance(s, 4); }
+    expect(m.past).toMatchObject({ seen: 2, sure: true });
+    expect(s.chronicle.some((e) => e.key === 'mage.trait' && e.data.name === m.name)).toBe(true);
+  });
+  it('el glotón come el doble y el estómago de hierro no enferma por la dieta', () => {
+    const eaten = (t: string[]) => { const s = game(); s.mages = [plain(s, t)]; s.store = {}; add(s, 'bread', 50); advance(s, 4); return [50 - total(s, 'bread'), s.mages[0]!.focus] as const; };
+    expect(eaten(['glutton'])[0]).toBe(eaten([])[0] * 2);
+    const bad = (t: string[]) => { const s = game(); s.tick = 480; const m = plain(s, t); s.mages = [m]; s.store = {}; add(s, 'fish', 9); m.health = 70; advance(s, 4); return m.health; };
+    expect(bad(['ironStomach'])).toBeGreaterThan(bad([]));
+  });
+  it('aprende más deprisa aquello para lo que vale', () => {
+    const m = plain(game()); expect(aptitude(m, m.past.up)).toBeGreaterThan(1); expect(aptitude(m, m.past.down)).toBeLessThan(1);
+    m.past.traits = ['wanderer']; expect(factor(m, 'travel')).toBe(0.75);
   });
 });

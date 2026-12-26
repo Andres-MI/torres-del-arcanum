@@ -4,6 +4,7 @@ import { B, BUILDINGS, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
 import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, chance, clamp, dayOf, isLent, levelOf, log, seasonOf, spell, take, usable } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
+import { bonus, closePersona, factor } from './persona.ts';
 import { closeHerd } from './herd.ts';
 import { journey } from './travel.ts';
 import { closeWorld } from './world.ts';
@@ -40,9 +41,12 @@ function eat(s: GameState, m: Mage): boolean {
   if (!food) { m.health -= h.starve; log(s, 2, 'mage.starving', { name: m.name }); return false; }
   take(s, food, 1);
   if (lent && food === 'meat') m.focus = Math.max(0, m.focus - B.school.lentMeat);
-  if (food === 'mushroom' && chance(s, B.gather.poison)) { m.health -= B.gather.poisonHealth; log(s, 2, 'mage.poisoned', { name: m.name }); }
+  if (food === 'mushroom' && !bonus(m, 'stomach') && chance(s, B.gather.poison)) { m.health -= B.gather.poisonHealth; log(s, 2, 'mage.poisoned', { name: m.name }); }
+  // El glotón repite; si no queda nada, se va a la cama pensando en ello.
+  for (let i = factor(m, 'eats'); i > 1; i--) { const more = ALL_FOOD.filter(have).sort((a, b) => usable(s, b) - usable(s, a))[0]; if (more) take(s, more, 1); else m.focus = Math.max(0, m.focus - 1); }
   // El Magíster come por dos.
   if (m.rank === 'archmage' && s.offices[s.region]!.holder === 0) take(s, food, 1);
+  if (!proper && bonus(m, 'stomach')) proper = true;
   if (!proper) { m.health -= h.wrongDiet; m.focus = clamp(m.focus - h.wrongDietFocus, 0, 100); }
   if (s.schoolLevel >= 3) for (const p of s.schoolLevel >= 4 ? ['bread', 'cheese'] : ['bread']) if (!take(s, p, 1)) { m.health -= h.wrongDiet; proper = false; }
   return proper;
@@ -65,7 +69,9 @@ export function focusStep(focus: number, meditations: number): number {
 function focus(s: GameState): void {
   const r = schoolMeditation(s), uneasy = s.mages.some((m) => m.done.includes('necromancy'));
   for (const m of s.mages) if (!m.trip) {
-    m.focus = focusStep(m.focus, m.done.filter((k) => k === 'meditate').length + r);
+    const before = m.focus;
+    m.focus = focusStep(m.focus, m.done.filter((k) => k === 'meditate').length * factor(m, 'meditate') + r);
+    if (m.focus < before) m.focus = Math.max(0, m.focus - bonus(m, 'gloom'));
     if (uneasy && m.specialty !== 'necromancer' && !m.enlightened) m.focus = Math.max(0, m.focus - B.advanced.unease);
     if (!levelOf(s, 'refectory')) m.focus = Math.max(0, m.focus - B.focus.noRefectory);
   }
@@ -177,7 +183,7 @@ function calendar(s: GameState): void {
   if (day - s.lastRecruitDay >= B.recruit.everyDays && day >= s.recruitBlockedUntil && s.mages.length < beds(s) && averageFocus(s) >= B.recruit.minFocus) {
     s.lastRecruitDay = day;
     const m = createMage(s, 'mage', false, [18, 40]);
-    log(s, 3, 'mage.arrived', { name: m.name });
+    log(s, 3, 'mage.arrived', { name: m.name, origin: m.past.origin });
   }
 }
 function monthly(s: GameState): void {
@@ -203,6 +209,7 @@ export function closeDay(s: GameState): void {
   closeHerd(s);
   works(s);
   calendar(s);
+  closePersona(s);
   closeWorld(s);
   dailyEvents(s);
   updateScore(s);

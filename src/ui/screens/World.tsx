@@ -3,7 +3,7 @@ import type { Game } from '../App.tsx';
 import type { Rival } from '../../shared/types.ts';
 import { archmage, dayOf, hasBook, room, usable } from '../../engine/core.ts';
 import { B, REGIONS } from '../../engine/data.ts';
-import { freeGriffins, packFor, travelError } from '../../engine/travel.ts';
+import { freeGriffins, packFor, travelError, tripDays } from '../../engine/travel.ts';
 import { PLAYER, booksOf, canStand, candidates, copyFee, daysTo, examOdds, isMaster, letterCost, letterDays, offersOf, rivalOf, standings } from '../../engine/world.ts';
 import { ERROR, PRODUCT, REGION, RIVAL, ROMAN, SCRIPT, SPELL, rivalName, tripLine } from '../es.ts';
 import { Bar } from '../Bar.tsx';
@@ -11,7 +11,7 @@ import { Sheet } from '../Sheet.tsx';
 
 const num = (n: number) => n.toLocaleString('es', { maximumFractionDigits: 1 });
 const days = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
-const feels = (a: number) => (a < 25 ? 'Nos evitan.' : a < 40 ? 'Nos saludan por obligación.' : a < 60 ? 'Trato correcto.' : a < 80 ? 'Nos tienen aprecio.' : 'Amigos, dentro de lo posible.');
+const feels = (a: number) => (a < 25 ? 'Nos evitan.' : a < 40 ? 'Nos saludan si no hay más remedio.' : a < 60 ? 'Trato correcto.' : a < 80 ? 'Nos tienen aprecio.' : 'Somos amigos.');
 export const nameOf = (r: Rival) => rivalName(r.kind, r.place);
 
 export function World({ s, act }: Game) {
@@ -61,13 +61,13 @@ function School({ s, act, r, onClose }: Pick<Game, 's' | 'act'> & { r: Rival; on
         {!permit && r.attitude < B.travel.permit && <p className="note">Con esta amistad dirán que no. Hace falta llegar a {B.travel.permit}: un regalo, un trueque o una visita ayudan.</p>}</>}
       <h3>Enviar a un mago</h3>
       {!mage ? <p className="note">No queda ningún mago que pueda viajar.</p> : <>
-        <p className="note">Se tarda {days(daysTo(s, r.region, griffin && griffins > 0))} en ir y lo mismo en volver. Se lleva su comida de los almacenes.</p>
+        <p className="note">Se tarda {days(tripDays(s, mage, r.region, griffin && griffins > 0, true))} en ir y lo mismo en volver. Se lleva su comida de los almacenes.</p>
         <label>Quién va<select value={mage.id} onChange={(e) => setWho(Number(e.target.value))}>{travellers.map((m) => <option key={m.id} value={m.id}>{m.name}{m.illness ? ' (enfermo)' : ''}</option>)}</select></label>
         {griffins > 0 && <label className="check"><input type="checkbox" checked={griffin} onChange={() => setGriffin(!griffin)} />En grifo, la mitad de tiempo</label>}
         <button onClick={() => { if (act({ type: 'travel', ...plan('visit') })) onClose(); }}>De visita: mejora la amistad y sus Lenguas</button>
         {wanted.length > 0 ? <><label>Grimorio que copiaría<select value={pick} onChange={(e) => setBook(e.target.value)}>{wanted.map((k) => { const [id, n] = k.split(':') as [string, string]; return <option key={k} value={k}>{SPELL[id]} {ROMAN[+n]}</option>; })}</select></label>
           <p className="cost"><span>{num(copyFee(r, pick))} oro de derechos</span>{pack && Object.entries(pack).map(([k, q]) => <span key={k} data-short={usable(s, k) < q || undefined}>{q} {PRODUCT[k]!.toLowerCase()}</span>)}</p>
-          {pick && isMaster(pick) && <p className="note">Un nivel IV no se presta a cualquiera. Piden una amistad de {B.travel.masterMood} y un examen al llegar: {mage.name.split(' ')[0]} aprobaría con un {Math.round(examOdds(mage) * 100)} % (cuentan Don arcano, Erudición y Presencia). Si suspende, vuelve sin copia y los derechos no se devuelven.</p>}
+          {pick && isMaster(pick) && <p className="note">Para prestar un nivel IV piden una amistad de {B.travel.masterMood} y un examen al llegar: {mage.name.split(' ')[0]} aprobaría con un {Math.round(examOdds(mage, true) * 100)} % (cuentan Don arcano, Erudición y Presencia). Si suspende, vuelve sin copia y los derechos no se devuelven.</p>}
           <button disabled={!!copyError} onClick={() => { if (act({ type: 'travel', ...plan('copy') })) onClose(); }}>Ir a copiarlo</button>{copyError && <p className="warn">{ERROR[copyError] ?? 'Ahora no puede ir.'}</p>}</> : <p className="note">No tienen ningún grimorio que nos falte.</p>}</>}
       <h3>Trueque</h3>
       <ul className="goods">{offersOf(s, r).map((x) => { const n = Math.min(10, x.qty), buy = x.side === 'sells', total = buy ? Math.ceil(x.price * n) : Math.floor(x.price * n); return <li key={x.product} className="deal"><div><b>{PRODUCT[x.product]}</b><small>{buy ? `Les sobran ${x.qty}` : `Buscan ${x.qty}. Tenemos ${Math.floor(usable(s, x.product))}`}</small></div>

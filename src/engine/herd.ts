@@ -17,14 +17,14 @@ export const wear = (care: number): number => B.creatures.wearBad + (B.creatures
 /** Días que le quedan si se la sigue cuidando igual. */
 export const daysLeft = (c: Creature): number => Math.max(0, Math.round((c.life - c.worn) / wear(c.care)));
 /** Lo bien que cuida un mago: sobre todo, su Maña. */
-export const keeping = (m: Mage): number => clamp((B.creatures.touchBase + B.creatures.touchSkill * (m.skills.dexterity / 100)) * focusFactor(m.focus) * healthFactor(m), 0, 1);
+export const keeping = (m: Mage, k = 1): number => clamp(k * (B.creatures.touchBase + B.creatures.touchSkill * (m.skills.dexterity / 100)) * focusFactor(m.focus) * healthFactor(m), 0, 1);
 /** Lo que paga la ciudad por ella: enferma o vieja vale menos. */
 export const worth = (s: GameState, c: Creature): number => Math.floor(CREATURES[c.kind]!.price * B.market.sell * (isAdult(s, c) ? 1 : 0.5) * (c.health / 100) * (1 - 0.7 * Math.min(1, c.worn / c.life)));
 
 /** En Cénit comen; en las demás franjas, el cuidador limpia, atiende y cura (§9.1). */
-export function tend(s: GameState, m: Mage): boolean {
+export function tend(s: GameState, m: Mage, k = 1): boolean {
   if (!s.creatures.length) return false;
-  const b = B.creatures, noon = s.tick % SLOTS === 1, skill = keeping(m);
+  const b = B.creatures, noon = s.tick % SLOTS === 1, skill = keeping(m, k);
   let left = Math.floor(b.perKeeper * skillFactor(m.skills.dexterity, m.skills.dexterity) * healthFactor(m));
   const first = (c: Creature) => (noon ? c.hungry : c.ill !== undefined ? 1000 : -c.touch);
   for (const c of [...s.creatures].sort((x, y) => first(y) - first(x) || x.id - y.id)) {

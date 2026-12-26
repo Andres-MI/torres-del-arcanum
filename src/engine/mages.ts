@@ -1,6 +1,7 @@
 /** Generación de magos, aspecto, habilidades y multiplicadores (§5, §6). */
 import type { GameState, Mage, Rank, Sex, Skill, TaskKind } from '../shared/types.ts';
-import { B, LOOKS, NAMES, REGIONS } from './data.ts';
+import { B, LOOKS, NAMES, PASTS, REGIONS } from './data.ts';
+import { aptitude, bonus, shape } from './persona.ts';
 import { YEAR, ageOf, chance, dayOf, int, log, pick, random } from './core.ts';
 
 const SKILLS: Skill[] = ['vigor', 'dexterity', 'talent', 'erudition', 'presence', 'scripts'];
@@ -41,7 +42,12 @@ export function createMage(s: GameState, rank: Rank, settled: boolean, ages: [nu
     focus: B.start.focus, health: 100, illness: null, enlightened: false,
     schedule: [null, null, null, null], done: [], streak: {}, settled, isolatedUntil: 0, robeUntil: day + B.school.robeDays,
     look: { figure: '', cloth: pick(s, free.length ? free : cloths), hair: age >= GREY_AGE ? 'cano' : pick(s, hairs), skin: pick(s, Object.keys(LOOKS.skin)) },
+    past: undefined!,
   };
+  shape(s, m);
+  m.skills[PASTS[m.past.origin]!] += B.persona.origin;
+  // Quien lleva una vida entera en la escuela no guarda secretos.
+  if (rank === 'archmage') Object.assign(m.past, { seen: m.past.traits.length, sure: true });
   m.health = maxHealth(m, day);
   m.look.figure = chooseFigure(s, m, rank === 'archmage' ? 'archmage' : settled ? 'settled' : 'recruit');
   s.mages.push(m);
@@ -65,7 +71,7 @@ export function birthday(m: Mage, day: number): void {
 
 export const maxHealth = (m: Mage, day: number): number => {
   const a = ageOf(m, day);
-  return a <= 40 ? 100 : a <= 50 ? 90 : a <= 60 ? 80 : a <= 70 ? 65 : 50;
+  return (a <= 40 ? 100 : a <= 50 ? 90 : a <= 60 ? 80 : a <= 70 ? 65 : 50) + bonus(m, 'health');
 };
 export const skillFactor = (main: number, dexterity: number): number => 0.3 + (1.4 * (0.7 * main + 0.3 * dexterity)) / 100;
 export const focusFactor = (focus: number): number => 0.5 + focus / 100;
@@ -76,7 +82,7 @@ export const canWork = (m: Mage, day: number): boolean => m.illness?.level !== '
 export function train(m: Mage, kind: TaskKind, skill: Skill | null): void {
   if (!skill) return;
   const spec = Math.min(B.streakMax, 1 + B.streakStep * (m.streak[kind] ?? 0));
-  const gain = (k: Skill, f: number) => { m.skills[k] = Math.min(100, m.skills[k] + B.skillGain * f * (1 - m.skills[k] / 100) * spec); };
+  const gain = (k: Skill, f: number) => { m.skills[k] = Math.min(100, m.skills[k] + B.skillGain * f * aptitude(m, k) * (1 - m.skills[k] / 100) * spec); };
   gain(skill, 1);
   // La Presencia solo sube con Dirigir y Enseñar, y no arrastra a la Destreza (§5.2).
   if (skill !== 'dexterity' && skill !== 'presence') gain('dexterity', 0.5);
