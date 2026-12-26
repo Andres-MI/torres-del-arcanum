@@ -15,6 +15,7 @@ import { Library } from './screens/Library.tsx';
 import { World } from './screens/World.tsx';
 import { Album } from './screens/Album.tsx';
 import { Settings } from './screens/Settings.tsx';
+import { Guide } from './screens/Guide.tsx';
 import { Start } from './screens/Start.tsx';
 import { Chronicle } from './screens/Chronicle.tsx';
 
@@ -89,7 +90,7 @@ export function App() {
 
   if (save === undefined) return null;
   const message = <div role="status" className="toast" hidden={!toast}>{toast}</div>;
-  const begin = (state: GameState) => { put({ state, realMs: Date.now(), seenTick: Math.max(1, state.tick) }); setTab('home'); };
+  const begin = (state: GameState) => { put({ state, realMs: Date.now(), seenTick: Math.max(1, state.tick) }); setTab('home'); window.scrollTo(0, 0); };
   if (save === null) return <>{message}<Start onStart={(o) => begin(newGame({ ...o, seed: crypto.getRandomValues(new Int32Array(1))[0]! }))} /></>;
 
   const s = save.state, d = dateOf(s.tick), day = dayOf(s);
@@ -117,6 +118,7 @@ export function App() {
         <button className="quiet" onClick={() => go('settings')}>Ajustes</button>
       </header>
       <main key={tab}>
+        {s.guide !== null && tab !== 'settings' && !placing && <Guide s={s} act={act} go={go} tab={tab} />}
         {tab === 'home' && <Home {...game} placing={placing} openChronicle={() => setReading(true)} />}
         {tab === 'mages' && <Mages {...game} />}
         {tab === 'works' && <Works {...game} />}
@@ -125,7 +127,7 @@ export function App() {
         {tab === 'library' && <Library {...game} />}
         {tab === 'world' && <World {...game} />}
         {tab === 'album' && <Album {...game} />}
-        {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onAlerts={() => void planAlerts(ref.current!)} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
+        {tab === 'settings' && <Settings s={s} skip={skip} onImport={(v) => begin(upgrade(v))} onGuide={() => { if (act({ type: 'guide', step: 0 })) go('home'); }} onSample={() => begin(sample(ref.current!.state))} onError={setToast} onAlerts={() => void planAlerts(ref.current!)} onErase={() => { void erase().then(() => { ref.current = null; setSave(null); }, () => setToast('No se pudo borrar la partida.')); }} />}
       </main>
       <nav>{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav>
       {reading && <Chronicle s={s} since={save.seenTick} onClose={closeChronicle} />}

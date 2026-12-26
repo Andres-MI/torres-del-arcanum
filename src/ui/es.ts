@@ -88,6 +88,19 @@ export const EVENT: Record<string, { title: string; text: string; options: strin
   bookseller: { title: 'Un librero de paso', text: 'Trae un original de {spell} III envuelto en una manta de caballo. Preguntado por el dueño anterior, cambia de tema.', options: ['Comprarlo (1500 de oro)', 'Dejarlo ir'] },
   chest: { title: 'Un baúl en la cripta', text: 'Al mover una lápida ha aparecido un baúl con el sello de {spell}. Lleva un aviso en la tapa que nadie sabe leer.', options: ['Que lo abra {name}', 'No tocarlo'] },
 };
+/** Carta de bienvenida: enseña lo básico, un paso cada vez. */
+export const LETTER: { title: string; text: string[]; done?: string }[] = [
+  { title: 'Bienvenida a la escuela', text: ['Me alegra que por fin haya llegado alguien. Te escribo deprisa, porque el carro me espera abajo, pero no quería irme sin contarte cómo funciona esta casa.', 'Lo que ves en el plano es todo lo que tenemos. Si tocas un edificio verás quién está dentro y qué está haciendo, y las parcelas vacías esperan a que decidas qué levantar en ellas. Curiosea lo que quieras, que no se rompe nada.'] },
+  { title: 'Dales algo que hacer', text: ['Los magos son buena gente, pero si nadie les dice nada se pasan el día mirando por la ventana. El día se reparte en cuatro partes (Alba, Cénit, Ocaso y Vigilia), y en cada una pueden hacer una cosa distinta.', 'Toca una de las casillas vacías de cada mago y elige una tarea. Junto a cada una aparece la habilidad que pide, así que dale la leña a quien tenga Vigor y deja los libros a quien tenga Don arcano. Por quien lleva el sombrero de Archimago no te preocupes, que ya viene con el día organizado.'], done: 'Así me gusta. Ya hay ruido en los pasillos, y eso siempre es buena señal.' },
+  { title: 'Déjales tiempo para meditar', text: ['Este es el error que cometí yo, y por eso te lo cuento. La magia sale del maná, y el maná se recupera meditando. Quien trabaja todo el día acaba agotado, rinde la mitad y un buen día hace la maleta.', 'Con dos meditaciones al día se mantienen, y con tres van a más. Lo más cómodo es que trabajen por la mañana y mediten por la tarde. Si quieres, lo dejo puesto en las casillas que tengan libres.'], done: 'Perfecto. Con este ritmo aguantarán bien, y tú también.' },
+  { title: 'La despensa', text: ['Os dejo comida para un mes, que parece mucho hasta que ves cenar a un aprendiz. En Almacén tienes lo que hay guardado, y también puedes comprar lo que falte y vender lo que sobre.', 'Para no depender del mercado, manda a alguien a pescar o a recolectar, y siembra el huerto en cuanto llegue la primavera. Cada cual tiene sus gustos según el trabajo que hace, pero con la despensa llena nadie se queja demasiado.'] },
+  { title: 'La primera obra', text: ['Tienes {gold} monedas de oro, y lo mejor que puedes hacer con ellas es construir. {advice}', 'Elige el edificio en Obras y luego toca en el plano la parcela donde lo quieras. Piénsalo con calma, pero no guardes el oro para siempre, porque una obra tarda semanas y cuanto antes empiece, mejor.'], done: 'Ya se oyen los martillos. A partir de aquí la escuela empieza a ser tuya.' },
+  { title: 'Y ahora, sin prisa', text: ['Lo último es lo más importante: la escuela sigue viva cuando cierras el juego. Un día de aquí dura dos horas de tu reloj, así que basta con pasarse un par de veces al día. Al volver, la crónica te contará lo que ha pasado mientras no estabas.', 'Si vas a faltar mucho tiempo, nombra a un mayordomo en Magos y se ocupará de que nadie se quede sin cenar. Y cuando no sepas por dónde seguir, mira las metas que hay debajo del plano.', 'Cuida bien de todos. Son más listos de lo que parecen, aunque algunos lo disimulen de maravilla.'] },
+];
+/** Qué construir primero, según con qué se empieza. */
+export const ADVICE: Record<string, string> = {
+  library: 'Yo empezaría por una biblioteca, porque los grimorios que se copian en ella son lo que hace crecer a una escuela de magia.',
+  workshop: 'Como ya tienes biblioteca, yo empezaría por un taller, que es donde se hacen el pergamino y la tinta que se gastan al copiar.' };
 /** Escenas, por rasgo: qué se echa de menos, qué hizo al iluminarse y su primera orden al frente de la escuela. */
 export const MOMENT: Record<string, [string, string, string]> = {
   earlyBird: ['Desde entonces el gallo canta solo y el patio amanece sin barrer.', 'Pasó antes del Alba, así que no había nadie despierto para verlo.', 'Su primera orden ha sido adelantar la campana. La segunda, esconder la campana para que no la escondan otros.'],
@@ -299,7 +312,7 @@ export const HABIT: Record<string, [string[], string[]]> = {
 const APT: Record<string, string> = { vigor: 'el trabajo de fuerza', dexterity: 'todo lo que se hace con las manos', talent: 'la magia', erudition: 'el estudio', presence: 'mandar', scripts: 'aprender idiomas' };
 
 export const LINES: Record<string, string[]> = {
-  'school.founded': ['Se funda {school}. A la ceremonia asisten cinco magos y una cabra que pasaba.'],
+  'school.founded': ['Se funda {school}. A la ceremonia asisten los cinco magos de la casa y una cabra que pasaba por allí y se quedó hasta el final.'],
   'school.up': ['La escuela alcanza el nivel {level}. El mantenimiento también sube.'], 'school.down': ['La escuela baja al nivel {level}. En la cena nadie ha sacado el tema.'],
   'mage.settled': ['{name} estrena ropa de trabajo.', '{name} ha dejado de esperar en la puerta: ya tiene oficio.', 'A {name} le han dado tarea y una percha con su nombre.'],
   'album.opened': ['Se empieza el libro de la escuela. Entre papeles viejos y lo que recuerda cada uno salen {qty} apuntes.'],

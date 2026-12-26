@@ -32,7 +32,7 @@ function edge(s: GameState, m: Mage, t: Task, slot: number): string {
 }
 export function Mages({ s, act }: Game) {
   const [slot, setSlot] = useState<{ id: number; i: number } | null>(null), [open, setOpen] = useState<number | null>(null);
-  const [view, setView] = useState<'cards' | 'tasks' | 'steward'>('cards');
+  const [view, setView] = useState<'cards' | 'tasks' | 'steward'>(s.guide === 1 || s.guide === 2 ? 'tasks' : 'cards');
   const day = dayOf(s), m = s.mages.find((x) => x.id === slot?.id), who = s.mages.find((x) => x.id === open);
   const choose = (tasks: Schedule) => { if (act({ type: 'setSchedule', mageIds: [m!.id], schedule: tasks })) setSlot(null); };
   const change = (t: Task | null) => choose(m!.schedule.map((x, k) => (k === slot!.i ? t : x)) as Schedule);

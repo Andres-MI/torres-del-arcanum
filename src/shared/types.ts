@@ -109,6 +109,8 @@ export type GameState = {
   /** Veces que ha pasado cada cosa y cantidades fabricadas (make.*). */
   tally: Record<string, number>;
   album: Album;
+  /** Paso de la carta de bienvenida, o null si ya se ha leído. */
+  guide: number | null;
   /** Fecha señalada que se acerca y lo que se ha decidido (`none`: nada). */
   feast: { id: string; day: number; choice: string | null } | null;
   /** Lo que se hace cada año en cada fecha sin preguntar. */
@@ -138,6 +140,7 @@ export type Command =
   | { type: 'improve'; building: string; upgrade: string }
   | { type: 'adorn'; building: string; ornament: string | null }
   | { type: 'paint'; building: string; roof: string | null }
+  | { type: 'guide'; step: number | null }
   | { type: 'celebrate'; option: string }
   | { type: 'custom'; feast: string; option: string | null }
   | { type: 'swapGoal'; term: number }

@@ -77,3 +77,6 @@ button[aria-pressed=true] small { color:inherit; } .grid { align-items:start; } 
 @media (min-width:760px) { .ways { grid-template-columns:1fr 1fr; } }
 /* Escenas de la crónica */
 .moment summary { color:var(--dim); font-size:.95rem; font-weight:400; } .moment > div { display:flow-root; } .moment .figure { float:left; margin:-10px .6rem 0 0; } .moment p { margin:0 0 .45rem; line-height:1.35; } .album .moment { border:0; } .album .moment summary { display:block; padding:.6rem 0 0; }
+/* Carta de bienvenida */
+.letter { position:relative; isolation:isolate; border:20px solid transparent; border-image:url(./paper/edge.png) 10/20px round; padding:.2rem .3rem; display:grid; gap:.6rem; justify-items:start; } .letter::before { content:''; position:absolute; inset:-2px; z-index:-1; background:var(--wall) var(--skin); }
+.letter p { margin:0; line-height:1.45; } .letter .row { width:100%; align-items:center; } .letter .quiet { margin-left:auto; } .letter > small { justify-self:end; }
