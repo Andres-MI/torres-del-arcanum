@@ -5,10 +5,11 @@ import { ornamentsFor, upgradesFor } from '../../engine/build.ts';
 import { bookFor, buildCost, needsSite } from '../../engine/game.ts';
 import { charm, freeSites, usable, hasBook } from '../../engine/core.ts';
 import { BUILDINGS, ORNAMENTS, ROOFS, SPECIALTIES, UPGRADES } from '../../engine/data.ts';
+import { Order, TRADE_AT } from './Orders.tsx';
 import { BUILDING, ORNAMENT, PRODUCT, ROMAN, ROOF, SPECIALTY, UPGRADE } from '../es.ts';
 
 /** Estado de un edificio y botón de obra. Con `site` se construye ahí; sin él, un edificio nuevo pide elegir parcela en el plano. */
-export function Work({ s, act, place, id, site, onDone }: Pick<Game, 's' | 'act' | 'place'> & { id: string; site?: number; onDone?: () => void }) {
+export function Work({ s, act, place, id, site, onDone, inWorks }: Pick<Game, 's' | 'act' | 'place'> & { id: string; site?: number; onDone?: () => void; /** En el plano, lo que se hace dentro sale más arriba. */ inWorks?: boolean }) {
   const b = s.buildings[id]!, def = BUILDINGS[id]!, to = b.level + 1, max = to > def.max, cost = buildCost(id, Math.min(to, def.max));
   const book = max ? 0 : bookFor(id, to), need = book && !hasBook(s, 'architecture', book) ? ROMAN[book] : '', job = (Object.keys(SPECIALTIES) as Specialty[]).find((k) => SPECIALTIES[k].building === id);
   const parts = Object.entries(cost).filter(([, q]) => q > 0), have = (k: string) => (k === 'gold' ? s.gold : usable(s, k));
@@ -20,6 +21,7 @@ export function Work({ s, act, place, id, site, onDone }: Pick<Game, 's' | 'act'
       {b.work ? <p className="busy">{b.work.upgrade ? UPGRADE[b.work.upgrade]![0] : 'En obras'}: {b.work.daysLeft} {b.work.daysLeft === 1 ? 'día' : 'días'}</p> : max ? <p className="note">Ya no se puede ampliar más.</p> : <>
         <p className="cost">{parts.map(([k, q]) => <span key={k} data-short={have(k) < q || undefined}>{q.toLocaleString('es')} {k === 'gold' ? 'oro' : PRODUCT[k]!.toLowerCase()}</span>)}</p>
         {need ? <p className="note">Para esta obra hace falta copiar antes el grimorio Arquitectura arcana {need}.</p> : <button disabled={parts.some(([k, q]) => have(k) < q)} onClick={() => { if (needsSite(s, id) && site === undefined) place(id); else if (act({ type: 'build', building: id, ...(site === undefined ? {} : { site }) })) onDone?.(); }}>{b.level ? `Ampliar en ${def.days * to} días` : needsSite(s, id) && site === undefined ? `Elegir parcela (${def.days * to} días de obra)` : `Construir en ${def.days * to} días`}</button>}</>}
+      {b.level > 0 && site === undefined && inWorks && TRADE_AT[id] && <Order s={s} act={act} trade={TRADE_AT[id]!} />}
       {b.level > 0 && <><Upgrades s={s} act={act} id={id} /><Decor s={s} act={act} id={id} /></>}
     </>
   );
@@ -57,7 +59,7 @@ export const levelName = (n: number) => (n ? `nivel ${n}` : 'sin construir');
 export function Works({ s, act, place }: Game) {
   const list = (advanced: boolean) => (
       <div className="grid">{Object.entries(s.buildings).filter(([id]) => !!BUILDINGS[id]!.advanced === advanced).map(([id, b]) => (
-        <article key={id} data-id={id} className="tile" data-off={b.level === 0 || undefined}><h3>{BUILDING[id]![0]} <small>{levelName(b.level)}</small></h3><Work s={s} act={act} place={place} id={id} /></article>))}</div>
+        <article key={id} data-id={id} className="tile" data-off={b.level === 0 || undefined}><h3>{BUILDING[id]![0]} <small>{levelName(b.level)}</small></h3><Work s={s} act={act} place={place} id={id} inWorks /></article>))}</div>
   );
   return <><h2>Edificios y obras</h2><p className="note">Cada edificio nuevo se levanta en la parcela que elijas, y quedan {freeSites(s).length} libres. Elige con calma el sitio, porque después no se puede mover.</p><p className="note">La escuela tiene {s.prestige} de prestigio y {charm(s)} de encanto. El prestigio se gana cumpliendo metas y permite poner adornos mejores, sin gastarse. El encanto viene de esos adornos: atrae a más aldeanos y da algo de maná a todos.</p>{list(false)}<h2>Edificios avanzados</h2>{list(true)}</>;
 }

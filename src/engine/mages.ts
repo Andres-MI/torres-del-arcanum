@@ -3,6 +3,7 @@ import type { GameState, Mage, Rank, Sex, Skill, TaskKind } from '../shared/type
 import { sceneOf } from './scenes.ts';
 import { B, LOOKS, NAMES, PASTS, REGIONS } from './data.ts';
 import { aptitude, bonus, shape } from './persona.ts';
+import { tradeOf } from './trades.ts';
 import { YEAR, ageOf, chance, dayOf, int, log, pick, random } from './core.ts';
 
 const SKILLS: Skill[] = ['vigor', 'dexterity', 'talent', 'erudition', 'presence', 'scripts'];
@@ -84,7 +85,7 @@ export const canWork = (m: Mage, day: number): boolean => m.illness?.level !== '
 
 export function train(m: Mage, kind: TaskKind, skill: Skill | null): void {
   if (!skill) return;
-  const spec = Math.min(B.streakMax, 1 + B.streakStep * (m.streak[kind] ?? 0));
+  const spec = Math.min(B.streakMax, 1 + B.streakStep * (m.streak[tradeOf({ kind })] ?? 0));
   const gain = (k: Skill, f: number) => { m.skills[k] = Math.min(100, m.skills[k] + B.skillGain * f * aptitude(m, k) * (1 - m.skills[k] / 100) * spec); };
   gain(skill, 1);
   // La Presencia solo sube con Dirigir y Enseñar, y no arrastra a la Destreza (§5.2).

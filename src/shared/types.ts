@@ -3,7 +3,9 @@ export type Appearance = { figure: string; cloth: string; hair: string; skin: st
 export type Sex = 'm' | 'f';
 export type Skill = 'vigor' | 'dexterity' | 'talent' | 'erudition' | 'presence' | 'scripts';
 export type Rank = 'apprentice' | 'mage' | 'archmage';
-export type TaskKind = 'lead' | 'meditate' | 'chop' | 'fish' | 'gather' | 'mine' | 'garden' | 'tend' | 'grind' | 'cook' | 'distill' | 'craft' | 'copy' | 'restore' | 'heal' | 'stargaze' | 'summon' | 'forge' | 'necromancy' | 'weave' | 'teach' | 'learn' | 'manage';
+/** Oficio que junta varias tareas parecidas. */
+export type Trade = 'materials' | 'kitchen' | 'workshop' | 'laboratory' | 'library' | 'class' | 'ritual';
+export type TaskKind = Trade | 'lead' | 'meditate' | 'chop' | 'fish' | 'gather' | 'mine' | 'garden' | 'tend' | 'grind' | 'cook' | 'distill' | 'craft' | 'copy' | 'restore' | 'heal' | 'stargaze' | 'summon' | 'forge' | 'necromancy' | 'weave' | 'teach' | 'learn' | 'manage';
 /** Asuntos entre los que el mayordomo reparte a los magos. */
 export type Area = 'food' | 'materials' | 'books' | 'crafts' | 'forest' | 'study';
 /** Mayordomo: magos a su cargo, importancia de cada asunto (0-3), permiso para comprar, horarios que devolverá, gasto sin anotar y si está cubriendo una ausencia. */
@@ -109,6 +111,8 @@ export type GameState = {
   /** Veces que ha pasado cada cosa y cantidades fabricadas (make.*). */
   tally: Record<string, number>;
   album: Album;
+  /** Qué se hace en cada oficio, si se ha fijado. Sin fijar, lo que más falte. */
+  orders: Partial<Record<Trade, string>>;
   /** Secciones cuyo consejo ya se ha leído, o null si no se quieren consejos. */
   guide: string[] | null;
   /** Puesto que se está cubriendo antes de abrir y quién se presenta; null con la escuela abierta. */
@@ -144,6 +148,7 @@ export type Command =
   | { type: 'paint'; building: string; roof: string | null }
   | { type: 'guide'; /** Consejo leído. */ tip?: string; /** Activar desde cero o quitar los consejos. */ on?: boolean }
   | { type: 'provision' }
+  | { type: 'order'; trade: Trade; job: string | null }
   | { type: 'hire'; id: number | null; task?: Task }
   | { type: 'celebrate'; option: string }
   | { type: 'custom'; feast: string; option: string | null }

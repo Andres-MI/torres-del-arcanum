@@ -4,6 +4,7 @@ import { B, BUILDINGS, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
 import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, boon, chance, charm, clamp, dayOf, favor, frost, isLent, levelOf, log, perk, seasonOf, spell, take, usable, whole } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
+import { tradeOf } from './trades.ts';
 import { bonus, closePersona, factor } from './persona.ts';
 import { closeHerd } from './herd.ts';
 import { journey } from './travel.ts';
@@ -247,7 +248,7 @@ export function closeDay(s: GameState): void {
   const managed = s.mages.some((m) => m.done.includes('manage'));
   for (const m of s.mages) {
     const next: Mage['streak'] = {};
-    for (const k of m.done) next[k] = (m.streak[k] ?? 0) + 1;
+    for (const kind of m.done) { const k = tradeOf({ kind }); next[k] = (m.streak[k] ?? 0) + 1; }
     m.streak = next; m.done = [];
   }
   closeSteward(s, managed);

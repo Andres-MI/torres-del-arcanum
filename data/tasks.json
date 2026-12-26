@@ -1,4 +1,11 @@
 {
+  "materials":  { "skill": "vigor",     "diet": "meat",      "apprentice": true },
+  "kitchen":    { "skill": "dexterity", "diet": "vegetable", "apprentice": true },
+  "workshop":   { "skill": "dexterity", "diet": "vegetable", "apprentice": true },
+  "laboratory": { "skill": "erudition", "diet": "eggs" },
+  "library":    { "skill": "talent",    "diet": "legume" },
+  "class":      { "skill": null,        "diet": "legume",    "apprentice": true },
+  "ritual":     { "skill": "talent",    "diet": "eggs",      "specialty": "summoner" },
   "lead":     { "skill": "presence",  "diet": "bread",     "archmageOnly": true },
   "manage":   { "skill": "presence",  "diet": "bread" },
   "meditate": { "skill": null,        "diet": "bread",     "building": "meditationHall", "perLevel": 10, "apprentice": true },

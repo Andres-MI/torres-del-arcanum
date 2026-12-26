@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Game, Tab } from '../App.tsx';
 import type { Mage, TaskKind } from '../../shared/types.ts';
 import { SLOTS as PER_DAY, averageFocus, beds, dayOf, hasBook, isLent, usable } from '../../engine/core.ts';
+import { current } from '../../engine/trades.ts';
 import { canWork } from '../../engine/mages.ts';
 import { upkeepOf } from '../../engine/daily.ts';
 import { bookFor, buildCost, needsSite } from '../../engine/game.ts';
@@ -15,22 +16,25 @@ import { Sheet } from '../Sheet.tsx';
 import { Moment } from './Chronicle.tsx';
 import { Dates } from './Dates.tsx';
 import { Goals } from './Goals.tsx';
+import { Order, TRADE_AT } from './Orders.tsx';
 import { Recruit } from './Recruit.tsx';
 import { Profile } from './Profile.tsx';
 import { Work, levelName } from './Works.tsx';
 
 /** Lugar del plano donde se hace cada tarea. */
-const PLACE: Record<TaskKind, Place> = { lead: 'tower', manage: 'tower', meditate: 'meditationHall', chop: 'forest', gather: 'forest', fish: 'river', mine: 'mine', garden: 'garden', tend: 'pens', grind: 'mill', cook: 'kitchen', distill: 'laboratory', craft: 'workshop', copy: 'library', restore: 'library', heal: 'infirmary', stargaze: 'observatory', summon: 'summoningCircle', forge: 'runeForge', necromancy: 'necroTower', weave: 'weavery', teach: 'classroom', learn: 'classroom' };
+const PLACE: Record<TaskKind, Place> = { materials: 'forest', kitchen: 'kitchen', workshop: 'workshop', laboratory: 'laboratory', library: 'library', class: 'classroom', ritual: 'summoningCircle', lead: 'tower', manage: 'tower', meditate: 'meditationHall', chop: 'forest', gather: 'forest', fish: 'river', mine: 'mine', garden: 'garden', tend: 'pens', grind: 'mill', cook: 'kitchen', distill: 'laboratory', craft: 'workshop', copy: 'library', restore: 'library', heal: 'infirmary', stargaze: 'observatory', summon: 'summoningCircle', forge: 'runeForge', necromancy: 'necroTower', weave: 'weavery', teach: 'classroom', learn: 'classroom' };
 /** Pantalla con más detalle de algunos lugares. */
 const MORE: Partial<Record<Place, [Tab, string]>> = { garden: ['land', 'Ver los bancales'], pens: ['land', 'Ver las criaturas'], library: ['library', 'Ver los grimorios'], warehouse: ['stores', 'Ver el almacén'], granary: ['stores', 'Ver el almacén'], cellar: ['stores', 'Ver el almacén'], kitchen: ['stores', 'Ver la comida'], yard: ['mages', 'Repartir tareas'] };
 
 export function Home({ s, act, go, place, placing, openChronicle }: Game & { placing: string | null; openChronicle: () => void }) {
   const [open, setOpen] = useState<Place | null>(null), [plot, setPlot] = useState<number | null>(null), [chosen, setChosen] = useState<number | null>(null);
   const day = dayOf(s), slot = s.tick % PER_DAY, resting = (m: Mage) => !canWork(m, day);
+  // Lo que hace de verdad en esta franja; si no hay nada que hacer, está en su puesto esperando.
+  const doing = (m: Mage) => current(s, m, m.schedule[slot] ?? null, slot) ?? m.schedule[slot];
   const at: Partial<Record<Place, Mage[]>> = {};
   for (const m of s.mages) {
     if (m.trip) continue;
-    const t = m.schedule[slot], where: Place = resting(m) ? (s.buildings.infirmary!.level ? 'infirmary' : 'dormitory') : t ? PLACE[t.kind] : 'yard';
+    const t = doing(m), where: Place = resting(m) ? (s.buildings.infirmary!.level ? 'infirmary' : 'dormitory') : t ? PLACE[t.kind] : 'yard';
     (at[where] ??= []).push(m);
   }
   const mage = s.mages.find((m) => m.id === chosen);
@@ -69,7 +73,8 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
       </div>
       {open && !mage && <Sheet title={OUTSIDE[open]?.[0] ?? BUILDING[open]![0]} onClose={() => setOpen(null)}>
         {s.buildings[open] && <p className="note">{levelName(s.buildings[open].level)}</p>}
-        {at[open] ? <div className="floor">{at[open].map((m) => <button key={m.id} className="actor" onClick={() => setChosen(m.id)}><Figure look={m.look} label="" /><span>{m.name.split(' ')[0]}</span><small>{resting(m) ? 'Descansa' : taskName(m.schedule[slot]!)}</small></button>)}</div> : <p className="note">Ahora mismo no hay nadie por aquí.</p>}
+        {at[open] ? <div className="floor">{at[open].map((m) => <button key={m.id} className="actor" onClick={() => setChosen(m.id)}><Figure look={m.look} label="" /><span>{m.name.split(' ')[0]}</span><small>{resting(m) ? 'Descansa' : taskName(doing(m)!)}</small></button>)}</div> : <p className="note">Ahora mismo no hay nadie por aquí.</p>}
+        {TRADE_AT[open] && (OUTSIDE[open] || s.buildings[open]!.level > 0) && <Order s={s} act={act} trade={TRADE_AT[open]!} />}
         {OUTSIDE[open] ? <p>{OUTSIDE[open][1]}</p> : <Work s={s} act={act} place={place} id={open} />}
         {MORE[open] && <button className="quiet" onClick={() => go(MORE[open]![0])}>{MORE[open][1]}</button>}
       </Sheet>}

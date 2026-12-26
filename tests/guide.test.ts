@@ -62,7 +62,7 @@ describe('Elegir a los cinco magos', () => {
     }
   });
   it('en la escuela de escribas, a quien se prefiere para los libros puede copiar desde el primer día', () => {
-    for (let seed = 1; seed <= 40; seed++) { const s = empty(seed); apply(s, { type: 'hire', id: favourite(s).id }); expect(prospects(s, favourite(s)).some((j) => j.task.kind === 'copy'), `${seed}`).toBe(true); }
+    for (let seed = 1; seed <= 40; seed++) { const s = empty(seed); apply(s, { type: 'hire', id: favourite(s).id }); expect(prospects(s, favourite(s)).some((j) => j.task.kind === 'library'), `${seed}`).toBe(true); }
   });
   it('Baltasar puede elegir a todos, y la escuela abre con la comida que pide cada tarea', () => {
     for (const orientation of ALL) for (let seed = 1; seed <= 10; seed++) {

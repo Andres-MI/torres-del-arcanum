@@ -8,8 +8,9 @@ import { B, CREATURES, CROPS, PRODUCTS, RECIPES, TASKS } from './data.ts';
 import { SLOTS, dayOf, isLent, levelOf, log, perk, room, seasonOf, take, usable } from './core.ts';
 import { canWork, effort, healthFactor, maxHealth, skillFactor } from './mages.ts';
 import { factor, knack } from './persona.ts';
+import { toTrade, tradeOf } from './trades.ts';
 import { canCopy, capOf, healerSkill, mustTravel, taskError } from './tasks.ts';
-import { dietOf, mainTask, schoolMeditation } from './daily.ts';
+import { dietOf, schoolMeditation } from './daily.ts';
 import { buyPrice, sellPrice } from './world.ts';
 import { buy, sell } from './trade.ts';
 
@@ -109,7 +110,7 @@ export function arrange(s: GameState): void {
   share(s, st, rest, open, plan);
   // Las meditaciones se reparten por franjas para que quepan todos en la sala.
   const sala = capOf(s, 'meditate'), seated = Array.from({ length: SLOTS }, (_, i) => rest.filter((m) => m.schedule[i]?.kind === 'meditate').length);
-  for (const m of mine) m.schedule = timetable(s, m, plan.get(m)?.task ?? MED, seated, sala);
+  for (const m of mine) m.schedule = timetable(s, m, plan.get(m)?.task ?? MED, seated, sala).map(toTrade) as Schedule;
   provision(s, st, boss, away, [...plan.values()]);
 }
 
@@ -154,7 +155,7 @@ function duties(s: GameState, st: Steward, boss: Mage, open: Set<Mage>, spare: M
 /** Trabajos posibles de cada asunto, con los sitios que quedan. */
 function jobs(s: GameState, area: Area, others: Mage[], learners: number): Job[] {
   const day = dayOf(s) + 1, season = seasonOf(day), out: Job[] = [];
-  const seats = (t: Task) => { const cap = capOf(s, t.kind), kinds = t.kind === 'copy' || t.kind === 'restore' ? ['copy', 'restore'] : [t.kind]; return cap - Math.max(...[0, 1, 2, 3].map((i) => others.filter((m) => kinds.includes(m.schedule[i]?.kind ?? '')).length)); };
+  const seats = (t: Task) => { const cap = capOf(s, t.kind), trade = tradeOf(t); return cap - Math.max(...[0, 1, 2, 3].map((i) => others.filter((m) => m.schedule[i] && tradeOf(m.schedule[i]) === trade).length)); };
   const offer = (kind: Task['kind'], arg?: string, most = Infinity) => {
     const task: Task = arg === undefined ? { kind } : { kind, arg }, n = Math.min(most, seats(task));
     if (n > 0) out.push({ task, seats: n, skill: TASKS[kind].skill ?? 'erudition' });
@@ -163,7 +164,7 @@ function jobs(s: GameState, area: Area, others: Mage[], learners: number): Job[]
   if (area === 'food') {
     const beds = s.plots.filter((p) => p.crop && (p.phase === 'growing' || p.phase === 'harvest' || ((p.phase === 'sowing' || usable(s, 'seeds') >= B.garden.sowSeeds) && (CROPS[p.crop]!.seasons.includes(season) || perk(s, 'garden', 'allYear'))))).length;
     if (season !== 'winter' || perk(s, 'garden', 'allYear')) offer('garden', undefined, Math.ceil(beds / 2) - others.filter((m) => m.schedule.some((t) => t?.kind === 'garden')).length);
-    if (stocked('bread') && room(s, 'bread') > 40) offer('cook', 'bread', 1);
+    if (stocked('bread') && room(s, 'bread') > 40 && usable(s, 'bread') < s.mages.length * B.trades.breadDays) offer('cook', 'bread', 1);
     if (levelOf(s, 'mill') && usable(s, 'cereal') > 100 && usable(s, 'flour') < 60) offer('grind', 'flour', 1);
     if (room(s, 'fish') > 40) offer('fish');
   } else if (area === 'materials') {
@@ -175,6 +176,9 @@ function jobs(s: GameState, area: Area, others: Mage[], learners: number): Job[]
   } else if (area === 'books') {
     if (s.books.some((b) => b.pages >= b.total && b.condition < R.restoreBelow) && usable(s, 'parchment') >= 1 && usable(s, 'ink') >= 1) offer('restore', undefined, 1);
     for (const b of s.books) if (b.pages < b.total && !mustTravel(s, b.spell, b.level)) offer('copy', `${b.spell}:${b.level}`);
+    // Lo que el jugador haya fijado sí se empieza.
+    const chosen = s.orders.library?.replace(/^copy:/, '');
+    if (chosen && s.orders.library !== 'restore' && !out.some((j) => j.task.arg === chosen)) offer('copy', chosen);
   } else if (area === 'crafts') {
     const worn = s.mages.filter((m) => m.robeUntil < day + 60).length;
     if (worn > usable(s, 'robe') && (usable(s, 'wool') >= 3 || usable(s, 'silk') >= 2)) offer('weave', 'robe', 1);
@@ -196,13 +200,13 @@ function share(s: GameState, st: Steward, rest: Mage[], open: Set<Mage>, plan: M
   const fits = (m: Mage, t: Task) => !taskError(s, m, t) && (t.kind !== 'copy' || canCopy(m, Number(t.arg!.split(':')[1]))) && (t.kind !== 'learn' || m.rank === 'apprentice') && (!t.arg || m.skills.erudition >= (RECIPES[t.arg]?.erudition ?? 0));
   const score = (m: Mage, j: Job) => {
     if (j.task.kind === 'learn') return 2;
-    const e = effort(m, j.skill), was = mainTask(m) === j.task.kind || m.schedule.some((t) => t?.kind === j.task.kind);
+    const e = effort(m, j.skill), was = m.schedule.some((t) => t && tradeOf(t) === tradeOf(j.task));
     return e * (0.5 + 0.5 * (e / best.get(m)!)) * knack(m, j.task.kind, 1, winter, [], true) * (was ? R.habit : 1);
   };
-  const key = (t: Task) => (t.kind === 'restore' ? 'copy' : t.kind === 'copy' || t.kind === 'distill' || t.kind === 'craft' ? t.kind : `${t.kind}:${t.arg ?? ''}`);
+  const key = (t: Task) => (t.kind === 'learn' || t.kind === 'teach' ? t.kind : tradeOf(t));
   while (open.size) {
     let done = false;
-    const learners = [...plan.values()].filter((j) => j.task.kind === 'learn').length + others.filter((m) => m.schedule.some((t) => t?.kind === 'learn')).length;
+    const learners = [...plan.values()].filter((j) => j.task.kind === 'learn').length + others.filter((m) => m.schedule.some((t) => t?.kind === 'learn' || (t?.kind === 'class' && m.rank === 'apprentice'))).length;
     for (const area of AREAS.filter((a) => st.weights[a] > 0).sort((a, b) => (filled[a] ?? 0) / st.weights[a] - (filled[b] ?? 0) / st.weights[b])) {
       let top = 0, who: Mage | undefined, job: Job | undefined;
       for (const j of jobs(s, area, others, learners)) {

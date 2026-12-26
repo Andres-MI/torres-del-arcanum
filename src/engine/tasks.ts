@@ -4,6 +4,7 @@ import { B, CREATURES, CROPS, GATHERING, RECIPES, REGIONS, SEASONS, SPELLS, TASK
 import { SLOTS, add, boon, chance, clamp, dayOf, freeRoom, hasBook, levelOf, log, moonOf, perk, random, seasonOf, spell, take, usable, whole } from './core.ts';
 import { addCreature, maybeRare, tend } from './herd.ts';
 import { aptitude, bonus, factor, knack } from './persona.ts';
+import { JOBS, isTrade, jobKey, ranked, teachersOf, tradeOf } from './trades.ts';
 import { canWork, effort, focusFactor, maxHealth, train } from './mages.ts';
 
 const buildingBonus = (s: GameState, id: string | undefined): number => (1 + B.building.bonus * (Math.max(1, id ? levelOf(s, id) : 1) - 1)) * (id ? perk(s, id, 'work', 1) : 1);
@@ -17,6 +18,8 @@ export function taskError(s: GameState, m: Mage, t: Task): string | null {
   if (m.rank === 'apprentice' && !def.apprentice) return 'not-for-apprentices';
   if (m.rank === 'archmage' && t.kind === 'copy') return 'archmage-cannot-copy';
   if (def.specialty && m.specialty !== def.specialty) return 'needs-specialist';
+  // Un oficio vale si puede hacer al menos una de sus tareas.
+  if (isTrade(t.kind)) { const list = JOBS[t.kind].map((j) => taskError(s, m, j)); return list.includes(null) ? null : list[0]!; }
   // Los grifos también se cuidan, aunque no haya criadero.
   if (def.building && levelOf(s, def.building) < 1 && !(t.kind === 'tend' && levelOf(s, 'stable'))) return 'missing-building';
   if (def.args && !def.args.includes(t.arg ?? '')) return 'bad-argument';
@@ -42,20 +45,23 @@ export function runSlot(s: GameState): void {
   const winter = seasonOf(day) === 'winter';
   let desks = 0;
   const jobs = s.mages.map((m) => [m, m.schedule[slot]] as const).filter(([m, t]) => t && canWork(m, day) && !taskError(s, m, t)) as [Mage, Task][];
+  const pupils = jobs.filter(([, t]) => t.kind === 'class').map(([m]) => m), masters = teachersOf(s, pupils);
+  for (const j of jobs) if (j[1].kind === 'class') j[1] = { kind: masters.includes(j[0]) ? 'teach' : 'learn' };
   const gatherers = jobs.filter(([, t]) => t.kind === 'gather').length;
   // Los que enseñan van antes: sin maestro se aprende mucho menos.
   jobs.sort((a, b) => Number(b[1].kind === 'teach') - Number(a[1].kind === 'teach'));
   const teachers = jobs.filter(([, t]) => t.kind === 'teach').slice(0, levelOf(s, 'classroom')).map(([m]) => m);
-  for (const [m, t] of jobs) {
+  for (const [m, plan] of jobs) for (const t of isTrade(plan.kind) ? ranked(s, m, plan.kind) : [plan]) {
     const def = TASKS[t.kind], cap = capOf(s, t.kind);
     const key = def.building && def.perLevel && def.building !== 'classroom' ? def.building : t.kind;
     if ((busy[key] ?? 0) >= cap) continue;
-    const k = perk(s, 'dormitory', 'sleep', 1) * knack(m, t.kind, slot, winter, jobs.filter(([o, x]) => o !== m && x.kind === t.kind).map(([o]) => o));
+    const k = perk(s, 'dormitory', 'sleep', 1) * knack(m, t.kind, slot, winter, jobs.filter(([o, x]) => o !== m && tradeOf(x) === tradeOf(t)).map(([o]) => o));
     if (t.kind === 'learn') learn(m, teachers);
     else if (!perform(s, m, t, k, gatherers, t.kind === 'copy' ? desks++ : 0)) continue;
     busy[key] = (busy[key] ?? 0) + 1;
     train(m, t.kind, def.skill);
     m.done.push(t.kind);
+    break;
   }
 }
 
@@ -162,7 +168,8 @@ function garden(s: GameState, m: Mage, k: number, arg?: string): boolean {
   };
   const options = arg === undefined ? s.plots.map((_, i) => i) : [Number(arg)];
   const i = options.filter(able).sort((a, b) => able(b) - able(a))[0];
-  if (i === undefined) return false;
+  // Si los bancales no piden nada, se siega, pero solo el heno que se van a comer.
+  if (i === undefined) return arg === undefined && usable(s, 'hay') < B.trades.hayDays * s.creatures.reduce((t, c) => t + (CREATURES[c.kind]!.feed.hay ?? 0), 0) ? garden(s, m, k, 'hay') : false;
   const p = s.plots[i]!, crop = CROPS[p.crop!]!;
   if (p.phase === 'growing') { p.caredToday = true; return true; }
   if (p.phase === 'empty') { take(s, 'seeds', g.sowSeeds); p.phase = 'sowing'; p.progress = 0; }
@@ -215,6 +222,7 @@ function copy(s: GameState, m: Mage, arg: string, k: number, desk: number): bool
   book.pages += pages;
   if (book.total - book.pages < 1e-6) {
     book.pages = book.total;
+    if (s.orders.library === jobKey({ kind: 'copy', arg })) delete s.orders.library;
     log(s, 3, 'book.done', { name: m.name, spell: id, level });
   }
   return true;

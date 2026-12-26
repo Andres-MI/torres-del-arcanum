@@ -1,7 +1,8 @@
 /** Primer día: la escuela está vacía y se eligen sus cinco magos, puesto a puesto. El tiempo no corre hasta que están todos. */
 import type { GameState, Mage, Rank, Skill, Task } from '../shared/types.ts';
 import { TASKS } from './data.ts';
-import { add, hasBook, levelOf, log } from './core.ts';
+import { current } from './trades.ts';
+import { add, levelOf, log } from './core.ts';
 import { pantry } from './trade.ts';
 import { createMage } from './mages.ts';
 import { own } from './persona.ts';
@@ -35,9 +36,8 @@ export function favourite(s: GameState): Mage {
 /** Tareas que ya puede hacer hoy, de la que mejor se le daría a la que peor. En invierno ni se siembra ni conviene ir al bosque. */
 export function prospects(s: GameState, m: Mage): { task: Task; skill: Skill; value: number }[] {
   if (m.rank === 'archmage') return [{ task: { kind: 'lead' }, skill: 'presence', value: m.skills.presence }];
-  const book = ['architecture', 'healing', 'growth'].find((id) => !hasBook(s, id, 1));
-  const list: Task[] = [...(book && canCopy(m, 1) ? [{ kind: 'copy', arg: `${book}:1` } as Task] : []), ...(s.creatures.length ? [{ kind: 'tend' } as Task] : []), { kind: 'chop' }, { kind: 'mine', arg: 'stone' }, { kind: 'fish' }];
-  return list.filter((t) => !taskError(s, m, t)).map((task) => { const skill = TASKS[task.kind].skill!; return { task, skill, value: Math.round(m.skills[skill] * own(m, task.kind, true)) }; }).sort((a, b) => b.value - a.value).slice(0, 3);
+  const list: Task[] = [...(canCopy(m, 1) ? [{ kind: 'library' } as Task] : []), ...(s.creatures.length ? [{ kind: 'tend' } as Task] : []), { kind: 'materials' }, { kind: 'fish' }];
+  return list.filter((t) => !taskError(s, m, t)).map((task) => { const skill = TASKS[task.kind].skill!; return { task, skill, value: Math.round(m.skills[skill] * own(m, current(s, m, task, 0)?.kind ?? task.kind, true)) }; }).sort((a, b) => b.value - a.value).slice(0, 3);
 }
 /** Lo que aún no puede hacer y se le daría bien: falta el edificio o el material. */
 export const promise = (s: GameState, m: Mage): 'library' | 'laboratory' | 'herbs' | null =>

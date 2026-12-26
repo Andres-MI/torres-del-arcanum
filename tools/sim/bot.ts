@@ -2,6 +2,7 @@
 import type { Command, GameState, Mage, Specialty, Task } from '../../src/shared/types.ts';
 import { apply, buildCost, needsSite, studyError } from '../../src/engine/game.ts';
 import { archmage, dayOf, freeSites, hasBook, levelOf, penRoom, room, seasonOf, usable } from '../../src/engine/core.ts';
+import { toTrade } from '../../src/engine/trades.ts';
 import { canCopy, mustTravel } from '../../src/engine/tasks.ts';
 import { FEASTS } from '../../src/engine/feasts.ts';
 import { packFor, travelError } from '../../src/engine/travel.ts';
@@ -48,8 +49,12 @@ export function play(s: GameState): void {
   s.mages.forEach((m, i) => {
     if (m.rank === 'archmage' || m.id === s.steward?.mageId || s.steward?.hands.includes(m.id)) return;
     const t = work(m, i), third = m.focus < 55 ? MED : t;
-    did({ type: 'setSchedule', mageIds: [m.id], schedule: (m.specialty === 'astrologer' ? [t, MED, { kind: 'stargaze' } as Task, MED] : [t, t, MED, MED]).map((x, k) => (k === 1 ? third : x)) as Mage['schedule'] });
+    did({ type: 'setSchedule', mageIds: [m.id], schedule: (m.specialty === 'astrologer' ? [t, MED, { kind: 'stargaze' } as Task, MED] : [t, t, MED, MED]).map((x, k) => toTrade(k === 1 ? third : x)) as Mage['schedule'] });
   });
+  // Fija lo que quiere hacer en los oficios donde tiene preferencia.
+  const book = next.find((k) => { const [id, n] = k.split(':') as [string, string]; return !mustTravel(s, id, +n) && s.mages.some((m) => m.rank === 'mage' && canCopy(m, +n)); });
+  if (book) did({ type: 'order', trade: 'library', job: `copy:${book}` });
+  did({ type: 'order', trade: 'laboratory', job: 'distill:healthPotion' });
   s.plots.forEach((p, i) => { if (p.phase === 'empty') did({ type: 'plant', plot: i, crop: seasonOf(day) === 'autumn' ? 'cereal' : i % 2 ? 'herbs' : 'vegetable' }); });
   if (usable(s, 'seeds') < 20) did({ type: 'buy', product: 'seeds', qty: 20 });
   const wants = Object.keys(PRODUCTS).filter((p) => s.mages.some((m) => dietOf(m) === PRODUCTS[p]!.food));

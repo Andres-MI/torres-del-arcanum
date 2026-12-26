@@ -43,8 +43,8 @@ describe('Mayordomo', () => {
   });
   it('hace caso a la importancia de cada asunto', () => {
     const { s } = school(14), only = (area: string) => { for (const a of ['food', 'materials', 'books', 'crafts', 'forest', 'study'] as const) apply(s, { type: 'orderSteward', area: a, weight: a === area ? 3 : 0 }); return new Set(hands(s).flatMap((m) => m.schedule.map((t) => t!.kind))); };
-    const mats = only('materials'); expect([...mats].sort()).toEqual(['chop', 'meditate', 'mine']);
-    const food = only('food'); expect(food.has('fish')).toBe(true); expect(food.has('chop')).toBe(false);
+    const mats = only('materials'); expect([...mats].sort()).toEqual(['materials', 'meditate']);
+    const food = only('food'); expect(food.has('fish')).toBe(true); expect(food.has('materials')).toBe(false);
   });
   it('no construye, no siembra ni empieza grimorios, y sin permiso no compra', () => {
     const { s } = school(12), books = s.books.length; apply(s, { type: 'orderSteward', shop: false });

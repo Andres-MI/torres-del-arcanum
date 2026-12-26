@@ -12,7 +12,7 @@ export function Steward({ s, act }: Pick<Game, 's' | 'act'>) {
   const candidates = <>{list.length ? <ul className="study">{list.map((m) => <li key={m.id}><div><b>{m.name}</b><small>Presencia {Math.round(m.skills.presence)}. Puede llevar a {handsOf(m)} magos.</small></div><button disabled={s.gold < B.steward.gold} onClick={() => { if (act({ type: 'nameSteward', mageId: m.id })) setChoosing(false); }}>Nombrar</button></li>)}</ul> : <p className="note">Ahora mismo no hay nadie que pueda serlo. Tiene que ser un mago sin especialidad que esté en la escuela.</p>}
     {s.gold < B.steward.gold && <p className="warn">Hacen falta {gold} de oro y ahora no alcanza.</p>}</>;
   if (!st || !boss) return <><p>El mayordomo reparte cada noche las tareas del día siguiente entre los magos que le encargues. Si pasas 12 horas sin entrar, se ocupa también de los demás: que coman, que alguien cuide a los enfermos y a las criaturas, y que descanse quien se quede sin maná.</p>
-    <p>Nombrar a alguien cuesta {gold} de oro, y el cargo le ocupa la mitad del día. Las decisiones importantes siguen siendo cosa tuya: ni construye, ni elige qué se planta, ni empieza grimorios nuevos.</p>{candidates}</>;
+    <p>Nombrar a alguien cuesta {gold} de oro, y el cargo le ocupa la mitad del día. Las decisiones importantes siguen siendo cosa tuya: ni construye, ni elige qué se planta, ni empieza un grimorio que no hayas elegido.</p>{candidates}</>;
   const cap = handsOf(boss), others = s.mages.filter((m) => canServe(s, m)), set = (hands: number[]) => act({ type: 'orderSteward', hands });
   const more = others.filter((m) => !m.specialty && !st.hands.includes(m.id)).map((m) => m.id);
   return <>
