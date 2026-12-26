@@ -12,6 +12,7 @@ import type { Place } from '../map/draw.ts';
 import { SchoolMap, type Hit } from '../map/SchoolMap.tsx';
 import { Figure } from '../sprites/Figure.tsx';
 import { Sheet } from '../Sheet.tsx';
+import { Dates } from './Dates.tsx';
 import { Goals } from './Goals.tsx';
 import { Profile } from './Profile.tsx';
 import { Work, levelName } from './Works.tsx';
@@ -57,6 +58,7 @@ export function Home({ s, act, go, place, placing, openChronicle }: Game & { pla
       {!s.mages.length && <section className="event"><h2>No queda nadie</h2><p>La escuela se ha quedado vacía. En Ajustes puedes fundar otra.</p></section>}
       {placing && <section className="event"><h2>{BUILDING[placing]![0]}</h2><p>Toca en el plano la parcela donde irá la obra.</p><button onClick={() => place(null)}>Dejarlo</button></section>}
       <SchoolMap s={s} at={at} onOpen={tap} placing={!!placing} />
+      {s.mages.length > 0 && <Dates s={s} act={act} />}
       {s.mages.length > 0 && <Goals s={s} act={act} go={go} />}
       <div className="columns">
         <section><h2>Pendiente</h2>{notes.length ? <ul className="notes">{notes.map(([t, tab]) => <li key={t}><button onClick={() => go(tab)}>{t}</button></li>)}</ul> : <p>No hay nada pendiente.</p>}</section>

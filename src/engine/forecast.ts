@@ -5,7 +5,7 @@ import { advance } from './game.ts';
 /** Importancia de lo que merece un aviso, de más a menos (§23.1). */
 const RANK: [RegExp, number][] = [
   [/^mage\.death\.age/, 3], [/^mage\.death/, 6], [/^creature\.starved/, 5], [/^mage\.ill\.critical/, 5], [/^mage\.starving/, 4], [/^creature\.death\.illness/, 4], [/^upkeep\.unpaid/, 4],
-  [/^office\.vacant/, 3], [/^building\.(done|improved)/, 3], [/^goal\.done|^album\.(done|rare)/, 2], [/^trip\.(back|partial|exam)/, 2], [/^book\.done/, 2], [/^apprentice\.arrived|^mage\.arrived/, 1], [/^garden\.ready/, 1],
+  [/^office\.vacant/, 3], [/^building\.(done|improved)/, 3], [/^feast\.open/, 2], [/^goal\.done|^album\.(done|rare)/, 2], [/^trip\.(back|partial|exam)/, 2], [/^book\.done/, 2], [/^apprentice\.arrived|^mage\.arrived/, 1], [/^garden\.ready/, 1],
 ];
 export const weigh = (key: string): number => RANK.find(([r]) => r.test(key))?.[1] ?? 0;
 export function forecast(s: GameState, ticks: number): ChronicleEntry[] {

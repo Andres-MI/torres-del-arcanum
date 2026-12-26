@@ -3,10 +3,11 @@ import type { GameState } from '../../shared/types.ts';
 import { ALBUM, SERIES as ORDER, found, sizeOf, type Series } from '../../engine/album.ts';
 import { dateOf } from '../../engine/core.ts';
 import { CREATURES, CROPS, GATHERING, RECIPES, SEASONS, SPELLS } from '../../engine/data.ts';
+import { FEASTS } from '../../engine/feasts.ts';
 import { bookFor } from '../../engine/game.ts';
 import { mustTravel } from '../../engine/tasks.ts';
 import { holders } from '../../engine/world.ts';
-import { BUILDING, CREATURE, CREATURE_USE, DEED, MONTHS, PRODUCT, RARE, REGION, ROMAN, SEASON, SERIES, SPELL } from '../es.ts';
+import { BUILDING, CREATURE, CREATURE_USE, DEED, FEAST, MONTHS, PRODUCT, RARE, REGION, ROMAN, SEASON, SERIES, SPELL } from '../es.ts';
 
 const list = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} y ${x.at(-1)}` : x[0] ?? '');
 const seasons = (x: string[]) => `en ${list(x.map((k) => SEASON[k as keyof typeof SEASON].toLowerCase()))}`;
@@ -24,6 +25,7 @@ function entry(s: GameState, series: Series, id: string): [string, string] {
     }
     case 'recipes': return a === 'made' ? [PRODUCT[b]!, `Pide Erudición ${RECIPES[b]!.erudition ?? 0}.`] : [`${PRODUCT[b]}, cinco estrellas`, s.tally[`stars.${b}`] ? `Lo mejor hasta ahora: ${s.tally[`stars.${b}`]} de 5.` : 'Las estrellas dependen de la Erudición y el Don arcano.'];
     case 'works': return [BUILDING[id]![0], bookFor(id, 1) ? 'Pide el grimorio Arquitectura arcana I.' : 'Se construye en Obras.'];
+    case 'feasts': { const d = dateOf(FEASTS[id]!.day * 4); return [FEAST[id]!.title, `Cae el ${d.day} de ${MONTHS[d.month - 1]}.`]; }
     case 'world': return [REGION[id]!, id === s.region ? 'La nuestra. También hay que salir a visitarla.' : 'Manda a alguien de viaje desde Mundo.'];
     default: return [`${SPELL[a]} ${ROMAN[Number(b)]}`, ''];
   }

@@ -2,7 +2,7 @@
 import type { GameState, Letter, Mage, Office, Rival, RivalKind } from '../shared/types.ts';
 import { bonus } from './persona.ts';
 import { B, NAMES, PRODUCTS, REGIONS, SPELLS } from './data.ts';
-import { YEAR, archmage, boon, chance, clamp, dayOf, int, levelOf, log, perk, pick, random, seasonOf } from './core.ts';
+import { YEAR, archmage, boon, chance, clamp, dayOf, favor, int, levelOf, log, perk, pick, random, seasonOf } from './core.ts';
 
 export const PLAYER = 0;
 const KINDS: RivalKind[] = ['scribe', 'herbalist', 'breeder', 'political'];
@@ -111,7 +111,7 @@ export const buyPrice = (s: GameState, p: string): number => PRODUCTS[p]!.price 
 export const glutFactor = (s: GameState, p: string, qty = 0): number => Math.max(B.market.glutFloor, 1 - ((s.glut[p] ?? 0) + (PRODUCTS[p]!.price * qty) / 2) / B.market.glut);
 export const taxOf = (s: GameState): number => { const o = s.offices[s.region]!; return o.holder === PLAYER ? 0 : o.tax / 100; };
 export const sellPrice = (s: GameState, p: string, stars = 0, qty = 1): number =>
-  PRODUCTS[p]!.price * B.market.sell * perk(s, 'warehouse', 'sell', 1) * (1 + boon(s, 'world')) * priceFactor(s, p) * glutFactor(s, p, qty) * (1 - taxOf(s)) * (stars ? stars * B.market.quality : 1);
+  PRODUCTS[p]!.price * B.market.sell * perk(s, 'warehouse', 'sell', 1) * (1 + boon(s, 'world')) * (1 + favor(s, 'sell')) * priceFactor(s, p) * glutFactor(s, p, qty) * (1 - taxOf(s)) * (stars ? stars * B.market.quality : 1);
 
 export type Offer = { product: string; side: 'sells' | 'buys'; qty: number; price: number };
 /** Lo que una escuela vende y compra hoy. El precio mejora con la actitud y empeora con cada frontera. */
@@ -207,12 +207,15 @@ function offices(s: GameState): void {
     mood(host, 5); log(s, 2, 'office.visit', { rivalKind: host.kind, place: host.place });
   }
 }
-/** Feria anual: un producto se paga y se cobra más durante una semana. */
+const FAIR = 268, WARES = ['wool', 'hide', 'crystal', 'cheese', 'herbs', 'healthPotion', 'parchment', 'cereal', 'silk'];
+/** Lo que más se buscará en la próxima feria: se sabe con tiempo para prepararlo. */
+export const fairWare = (s: GameState, day: number): string => WARES[Math.floor(noise(s.seed * 0.37 + Math.floor(day / YEAR) * 5.1) * WARES.length)]!;
+/** Feria de San Miguel: un producto se paga y se cobra más durante una semana. */
 function fair(s: GameState): void {
-  const day = dayOf(s), when = 90 + Math.floor(noise(s.seed * 0.37 + Math.floor(day / YEAR) * 5.1) * 200);
+  const day = dayOf(s);
   if (s.fair && day >= s.fair.until) s.fair = null;
-  if (day % YEAR !== when) return;
-  const product = pick(s, ['wool', 'hide', 'crystal', 'cheese', 'herbs', 'healthPotion', 'parchment', 'cereal', 'silk']);
+  if (day % YEAR !== FAIR) return;
+  const product = fairWare(s, day);
   s.fair = { product, until: day + B.market.fairDays };
   log(s, 2, 'world.fair', { product });
 }

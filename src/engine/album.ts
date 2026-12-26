@@ -2,9 +2,10 @@
 import type { ChronicleEntry, GameState } from '../shared/types.ts';
 import { B, BUILDINGS, CREATURES, CROPS, GATHERING, NAMES, RECIPES, REGIONS, SPELLS, SPECIALTIES } from './data.ts';
 import { SLOTS, ageOf, dayOf, log } from './core.ts';
+import { FEAST_IDS } from './feasts.ts';
 import { PLAYER } from './world.ts';
 
-export type Series = 'library' | 'beasts' | 'rare' | 'finds' | 'recipes' | 'works' | 'world' | 'deeds';
+export type Series = 'library' | 'beasts' | 'rare' | 'finds' | 'recipes' | 'works' | 'world' | 'feasts' | 'deeds';
 /** Dónde buscar en la crónica quién lo hizo y cuándo. */
 type Clue = { key: string; match?: ChronicleEntry['data'] };
 type Item = { has: (s: GameState) => boolean; clue?: Clue };
@@ -33,6 +34,7 @@ export const ALBUM: Record<Series, Record<string, Item>> = {
   recipes: { ...map(potions, (p) => `made:${p}`, (p) => tally(`make.${p}`)), ...map(potions, (p) => `star:${p}`, (p) => ({ has: (s) => (s.tally[`stars.${p}`] ?? 0) >= 5 })) },
   works: map(Object.keys(BUILDINGS).filter((b) => !BUILDINGS[b]!.initial), (b) => b, (building) => ({ has: (s) => s.buildings[building]!.level > 0, clue: { key: 'building.done', match: { building } } })),
   world: map(Object.keys(REGIONS), (r) => r, (r) => tally(`region.${r}`)),
+  feasts: map(FEAST_IDS, (f) => f, (f) => tally(`feast.${f}`)),
   deeds: DEEDS,
 };
 export const SERIES = Object.keys(ALBUM) as Series[];

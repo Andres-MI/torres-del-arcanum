@@ -26,6 +26,7 @@ export const SERIES: Record<string, [string, string, string]> = {
   finds: ['Bosque y huerto', 'Lo que se ha recogido con las manos propias, o con las de un aprendiz.', 'Se recolecta un 5 % más.'],
   recipes: ['Recetario', 'Cada poción hecha en casa, y cada una con cinco estrellas.', 'Se destila un 5 % más.'],
   works: ['Obras', 'Los edificios que no estaban cuando llegamos.', 'Los edificios cuestan un 10 % menos de mantener.'],
+  feasts: ['Fiestas', 'Las fechas señaladas que hemos celebrado de alguna manera.', 'Tres puntos más de encanto para la escuela.'],
   world: ['Mundo', 'Las regiones donde ha estado alguien de la escuela.', 'Se vende un 2 % más caro.'],
 };
 /** Hitos: nombre, cómo se consigue y qué se escribe en el libro. */
@@ -87,7 +88,37 @@ export const EVENT: Record<string, { title: string; text: string; options: strin
   bookseller: { title: 'Un librero de paso', text: 'Trae un original de {spell} III envuelto en una manta de caballo. Preguntado por el dueño anterior, cambia de tema.', options: ['Comprarlo (1500 de oro)', 'Dejarlo ir'] },
   chest: { title: 'Un baúl en la cripta', text: 'Al mover una lápida ha aparecido un baúl con el sello de {spell}. Lleva un aviso en la tapa que nadie sabe leer.', options: ['Que lo abra {name}', 'No tocarlo'] },
 };
-export const ERROR: Record<string, string> = { 'no-steward': 'No hay mayordomo.', 'too-many-hands': 'No puede llevar a tantos magos.', 'steward-only': 'Eso solo lo hace el mayordomo.', 'cannot-afford': 'No hay oro o materiales suficientes.', 'no-room': 'No cabe en el almacén.', 'needs-architecture-1': 'Hace falta el grimorio Arquitectura arcana I.', 'needs-architecture-2': 'Hace falta el grimorio Arquitectura arcana II.', 'max-level': 'Ya está al nivel máximo.', 'already-building': 'Ya hay una obra en marcha.', 'missing-building': 'Falta el edificio.', 'needs-specialist': 'Ahí solo trabaja un especialista.', 'already-specialist': 'Ya tiene una especialidad.', 'low-skill': 'Todavía no tiene habilidad suficiente.', 'not-for-apprentices': 'Los aprendices no pueden hacer eso.', 'archmage-only': 'Solo dirige el Archimago.', 'archmage-cannot-copy': 'El Archimago no copia.', 'not-enough': 'No hay suficiente.', 'no-pen-room': 'No hay sitio para más criaturas.', 'needs-site': 'Elige una parcela en el plano.', 'site-taken': 'Esa parcela ya está ocupada.', away: 'Está de viaje.', 'only-mages-travel': 'Solo viajan los magos.', ill: 'Está enfermo.', 'no-griffin': 'No hay ningún grifo libre.', 'no-permit': 'Falta el permiso de esa escuela.', 'needs-friends': 'Para un nivel IV piden una amistad de 70.', 'have-book': 'Ese grimorio ya está en la biblioteca.', 'already-copying': 'Ya hay alguien copiándolo.', 'needs-previous': 'Primero hace falta el nivel anterior.', 'letter-pending': 'Ya hay una carta de camino.', 'have-permit': 'El permiso sigue en vigor.', 'no-election': 'Ahora no hay elecciones, o no te presentas.', 'not-candidate': 'Solo se presentan las escuelas con más puntos.', 'not-magister': 'No tienes el cargo.', 'empty-treasury': 'No hay bastante en las arcas.', 'plot-busy': 'El bancal está ocupado.', 'have-upgrade': 'Eso ya está puesto.', 'low-prestige': 'La escuela todavía no tiene prestigio para eso.', 'swap-later': 'Esa meta se cambió hace poco.', 'bad-argument': 'Esa orden no es válida.' };
+/** Fechas señaladas: nombre, de qué va y maneras de celebrarla (nombre, qué se gana y qué queda en la crónica). */
+export const FEAST: Record<string, { title: string; text: string; options: Record<string, [string, string, string]> }> = {
+  carnival: { title: 'Carnaval', text: 'Al día siguiente empieza la Cuaresma, así que se come lo que quede. En la aldea ya ensayan cómo pintarse la cara.', options: {
+    meal: ['Comilona', '8 de maná para cada uno.', 'En Carnaval se acaba la carne. A medianoche queda un hueso y dos personas con derecho a él.'],
+    masks: ['Baile de máscaras', 'Las escuelas de la región nos miran mejor (5 de aprecio).', 'Al baile de máscaras vienen todas las escuelas vecinas. Con la cara tapada nos llevamos bastante bien.'] } },
+  easter: { title: 'Pascua', text: 'Con ella se acaba la Cuaresma. En la cocina hay quien lleva la cuenta desde el primer día.', options: {
+    meal: ['Desayuno de huevos', '15 de salud y 4 de maná para cada uno.', 'Se desayunan huevos por Pascua, de tres en tres y sin hablar.'],
+    doors: ['Enseñar la escuela a la aldea', 'Entra un aprendiz nuevo. Pide una cama libre.', 'La aldea sube a ver la escuela. Al cerrar sobra una persona: {name} dice que se queda a aprender.'] } },
+  midsummer: { title: 'Noche de San Juan', text: 'La noche más corta del año. Las hierbas valen más y la gente salta por encima del fuego, cosa que el resto del año no hace.', options: {
+    fire: ['Encender la hoguera', '10 de maná para cada uno. Alguien se chamusca (5 de salud).', 'Arde la hoguera de San Juan. {name} ha saltado tarde y huele a pelo quemado.'],
+    herbs: ['Salir a por hierbas', '3 hierbas por persona y alguna mandrágora o flor de luna. Cuesta 6 de maná.', 'Se vuelve al amanecer con {herbs} de hierbas y {qty} de {product}. Nadie ha dormido.'] } },
+  stars: { title: 'Lágrimas de San Lorenzo', text: 'En estas noches caen estrellas. No se ha encontrado ninguna en el suelo, y se ha buscado.', options: {
+    watch: ['Subir todos al tejado', '1 de Erudición para cada uno, 2 con observatorio. Cuesta 3 de maná.', 'Se pasan la noche en el tejado apuntando estrellas. Las cuentas no coinciden, pero algo se aprende.'],
+    wish: ['Pedir calma', 'La escuela suma 0,25 meditaciones al día para todos durante 28 días.', 'Se quema cristal en el patio y se pide un mes tranquilo.'] } },
+  vintage: { title: 'Vendimia', text: 'Faltan manos en las viñas de la aldea. Pagan por jornal y se puede comer uva mientras no se note.', options: {
+    pick: ['Ir todos a vendimiar', '40 de oro y 6 de fruta por persona, y 1 de Vigor. Cuesta 5 de maná.', 'Se vuelve de vendimiar con {gold} de oro, {fruit} de fruta y la espalda doblada.'],
+    oxen: ['Prestar los bueyes', '60 de oro por cada buey de piedra adulto, hasta ocho. Pide tener alguno.', 'Los bueyes de piedra han tirado de los carros de uva y han traído {gold} de oro.'] } },
+  fair: { title: 'Feria de San Miguel', text: 'Una semana de feria en la ciudad. Este año se busca {product}, que se pagará un 50 % más.', options: {
+    stall: ['Poner un puesto', 'Todo se vende un 15 % más caro durante la semana de feria.', 'Se abre un puesto en la feria. El de al lado vende campanas y las prueba.'],
+    contest: ['Presentar una criatura', 'Va la mejor cuidada. Primer premio: 5 de prestigio y 500 de oro. Las rarezas puntúan más.', ''] } },
+  souls: { title: 'Día de Difuntos', text: 'Se llevan velas al cementerio. Hay costumbre de saludar a los que están y prudencia de no esperar respuesta.', options: {
+    vigil: ['Velar en el cementerio', 'De 4 a 12 de maná para cada uno, según las tumbas que haya.', ''],
+    ask: ['Preguntarles algo', '2 de Erudición para cada uno. Cuesta 6 de maná. Pide nigromante y alguna tumba.', '{name} contesta a todo desde su tumba. Quería saber quién se quedó con su habitación.'] } },
+  christmas: { title: 'Navidad', text: 'Alguien ha colgado muérdago en la torre, a una altura que obliga a preguntar cómo.', options: {
+    dinner: ['Cena de Navidad', '10 de maná y 10 de salud para cada uno.', 'Cena de Navidad. Se canta en cuatro idiomas a la vez, y la canción tampoco era la misma.'],
+    village: ['Repartir grano en la aldea', 'La aldea paga el doble de tributo durante 28 días.', 'Se reparten 150 de cereal en la aldea. Al día siguiente devuelven los sacos, lavados.'] } },
+};
+/** Ventaja pasajera que deja una fiesta. */
+export const FAVOR: Record<string, string> = { calm: 'La escuela suma 0,25 meditaciones al día', tithe: 'La aldea paga el doble de tributo', sell: 'Todo se vende un 15 % más caro' };
+const CONTEST = ['Primer premio de la feria para nuestra criatura ({kind}): {prestige} de prestigio y {gold} de oro. Se ha comido la cinta.', 'Segundo premio en la feria ({kind}): {prestige} de prestigio y {gold} de oro. El jurado había desayunado con el dueño de la primera.', 'Nuestra criatura ({kind}) no gana nada en la feria. Tampoco parece que le importe.'];
+export const ERROR: Record<string, string> = { 'no-feast': 'Ahora no hay ninguna fiesta cerca.', 'feast-chosen': 'Ya está decidido.', 'feast-needs': 'Falta algo para celebrarlo así.', 'no-steward': 'No hay mayordomo.', 'too-many-hands': 'No puede llevar a tantos magos.', 'steward-only': 'Eso solo lo hace el mayordomo.', 'cannot-afford': 'No hay oro o materiales suficientes.', 'no-room': 'No cabe en el almacén.', 'needs-architecture-1': 'Hace falta el grimorio Arquitectura arcana I.', 'needs-architecture-2': 'Hace falta el grimorio Arquitectura arcana II.', 'max-level': 'Ya está al nivel máximo.', 'already-building': 'Ya hay una obra en marcha.', 'missing-building': 'Falta el edificio.', 'needs-specialist': 'Ahí solo trabaja un especialista.', 'already-specialist': 'Ya tiene una especialidad.', 'low-skill': 'Todavía no tiene habilidad suficiente.', 'not-for-apprentices': 'Los aprendices no pueden hacer eso.', 'archmage-only': 'Solo dirige el Archimago.', 'archmage-cannot-copy': 'El Archimago no copia.', 'not-enough': 'No hay suficiente.', 'no-pen-room': 'No hay sitio para más criaturas.', 'needs-site': 'Elige una parcela en el plano.', 'site-taken': 'Esa parcela ya está ocupada.', away: 'Está de viaje.', 'only-mages-travel': 'Solo viajan los magos.', ill: 'Está enfermo.', 'no-griffin': 'No hay ningún grifo libre.', 'no-permit': 'Falta el permiso de esa escuela.', 'needs-friends': 'Para un nivel IV piden una amistad de 70.', 'have-book': 'Ese grimorio ya está en la biblioteca.', 'already-copying': 'Ya hay alguien copiándolo.', 'needs-previous': 'Primero hace falta el nivel anterior.', 'letter-pending': 'Ya hay una carta de camino.', 'have-permit': 'El permiso sigue en vigor.', 'no-election': 'Ahora no hay elecciones, o no te presentas.', 'not-candidate': 'Solo se presentan las escuelas con más puntos.', 'not-magister': 'No tienes el cargo.', 'empty-treasury': 'No hay bastante en las arcas.', 'plot-busy': 'El bancal está ocupado.', 'have-upgrade': 'Eso ya está puesto.', 'low-prestige': 'La escuela todavía no tiene prestigio para eso.', 'swap-later': 'Esa meta se cambió hace poco.', 'bad-argument': 'Esa orden no es válida.' };
 
 /** Pasado de cada mago: lo que cuenta al llegar. */
 export const ORIGIN: Record<string, string> = {
@@ -243,6 +274,7 @@ export const LINES: Record<string, string[]> = {
   'album.half': ['El libro de la escuela va por la mitad en «{series}». Da {prestige} de prestigio.'],
   'album.done': ['Serie completa en el libro de la escuela: {series}. {boon} Da {prestige} de prestigio.'],
   'album.rare': ['Ha aparecido una rareza en el criadero: {rare}. Han ido todos a verla y nadie ha cerrado la valla.'],
+  'feast.open': ['Se acerca una fecha señalada: {feast}. Faltan {days} días para decidir qué se hace.'], 'feast.passed': ['{feast} pasa como un día cualquiera.'],
   'steward.named': ['{name} se encarga de repartir las tareas. Ha pedido una mesa y ha vuelto con la del comedor.', '{name} lleva desde hoy el reparto de tareas, y un manojo de llaves que no abre todo.'],
   'steward.gone': ['La escuela se ha quedado sin mayordomo. Cada cual sigue con lo último que le mandaron.'],
   'steward.guard': ['Como no aparecía nadie con autoridad, {name} se ha puesto a organizar también al resto.', '{name} lleva días sin noticias de la dirección y ha empezado a decidir.'],
@@ -313,6 +345,7 @@ export const goalText = (g: GoalLike): string => {
   switch (g.goal ?? g.id) {
     case 'tasks': return 'Dar tarea a todos los magos';
     case 'make': return `Producir en casa ${n} de ${PRODUCT[a]!.toLowerCase()}`;
+    case 'feast': return 'Celebrar una fecha señalada';
     case 'harvest': return `Cosechar ${many('un bancal', 'bancales')} del huerto`;
     case 'pantry': return `Tener comida para ${n} días`;
     case 'mana': return `Subir el maná medio a ${n}`;
@@ -350,12 +383,18 @@ export function line(e: ChronicleEntry): string {
   if (d.spell) { d.spell = SPELL[d.spell]!; d.level = ROMAN[Number(d.level)]!; }
   if (d.rare) d.rare = low(RARE[d.rare]!);
   if (d.deed) { const x = DEED[d.deed]!; d.deed = low(x[0]); d.told = x[2]; }
+  if (d.feast) d.feast = FEAST[d.feast]!.title;
   if (d.series) { const x = SERIES[d.series]!; d.series = low(x[0]); d.boon = x[2]; }
   if (d.skill) d.skill = APT[d.skill]!;
   if (d.upgrade) d.upgrade = low(UPGRADE[d.upgrade]![0]);
   if (d.ornament) d.ornament = low(ORNAMENT[d.ornament]!);
   if (d.goal) { const { prize, qty } = e.data; d.goal = low(goalText(e.data as { target: number })).replace(/\.$/, ''); return `Meta cumplida: ${d.goal}. ${gain(Number(e.data.prestige))}${prize ? ` y ${prizeText(String(prize), Number(qty))}` : ''}.`; }
   const fill = (t: string) => t.replace(/\{(\w+)\}/g, (_, k: string) => String(d[k] ?? 'Alguien'));
+  if (head === 'feast' && option) {
+    if (kind === 'fair' && option === 'contest') return e.data.none ? 'No había criatura en condiciones para la feria. Devuelven la inscripción.' : fill(CONTEST[Number(e.data.place) - 1]!);
+    if (kind === 'souls' && option === 'vigil') return Number(e.data.n) ? 'Se pasa la noche de Difuntos en el cementerio, con velas. Cada cual cuenta algo de los que están.' : 'Se llevan velas al cementerio. Todavía no hay nadie enterrado y se agradece.';
+    return e.data.full ? 'La aldea sube a ver la escuela. Una persona quería quedarse, pero no había cama. Se devuelve el dinero apartado.' : fill(FEAST[kind]!.options[option]![2]);
+  }
   if (head === 'event') {
     const ev = EVENT[kind]!;
     if (!option) return `${ev.title}. ${fill(ev.text)}`;

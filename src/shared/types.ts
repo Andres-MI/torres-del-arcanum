@@ -71,6 +71,8 @@ export type Creature = { id: number; kind: string; sex: Sex; born: number; hungr
   rare?: boolean };
 /** Libro de la escuela: lo apuntado (`serie/entrada`), series por la mitad y series completas con su día. */
 export type Album = { found: Record<string, { day: number | null; name?: string }>; half: string[]; done: Record<string, number> };
+/** Ventaja pasajera que deja una fiesta. */
+export type Favor = { kind: 'calm' | 'tithe' | 'sell'; until: number };
 export type Book = { spell: string; level: number; pages: number; total: number; condition: number };
 export type ActiveEvent = { kind: string; expires: number; mageId?: number; spell?: string; failed?: boolean };
 export type ChronicleEntry = { tick: number; key: string; weight: 1 | 2 | 3; data: Record<string, string | number> };
@@ -104,6 +106,10 @@ export type GameState = {
   /** Veces que ha pasado cada cosa y cantidades fabricadas (make.*). */
   tally: Record<string, number>;
   album: Album;
+  /** Fecha señalada que se acerca y lo que se ha decidido (`none`: nada). */
+  feast: { id: string; day: number; choice: string | null } | null;
+  /** Lo que se hace cada año en cada fecha sin preguntar. */
+  customs: Record<string, string>; favor: Favor | null;
   steward: Steward | null; /** Última franja en la que el jugador estuvo delante. */ seen: number;
 };
 
@@ -129,6 +135,8 @@ export type Command =
   | { type: 'improve'; building: string; upgrade: string }
   | { type: 'adorn'; building: string; ornament: string | null }
   | { type: 'paint'; building: string; roof: string | null }
+  | { type: 'celebrate'; option: string }
+  | { type: 'custom'; feast: string; option: string | null }
   | { type: 'swapGoal'; term: number }
   | { type: 'nameSteward'; mageId: number | null }
   | { type: 'orderSteward'; hands?: number[]; area?: Area; weight?: number; shop?: boolean };

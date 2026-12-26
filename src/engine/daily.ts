@@ -1,7 +1,7 @@
 /** Cierre del día, en el orden de GDD §3. */
 import type { GameState, Mage, TaskKind } from '../shared/types.ts';
 import { B, BUILDINGS, CROPS, PRODUCTS, REGIONS, TASKS } from './data.ts';
-import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, boon, chance, charm, clamp, dayOf, isLent, levelOf, log, perk, seasonOf, spell, take, usable, whole } from './core.ts';
+import { MONTH, YEAR, ageOf, archmage, authority, averageFocus, beds, boon, chance, charm, clamp, dayOf, favor, isLent, levelOf, log, perk, seasonOf, spell, take, usable, whole } from './core.ts';
 import { birthday, createMage, crown, maxHealth, settle } from './mages.ts';
 import { cure } from './tasks.ts';
 import { bonus, closePersona, factor } from './persona.ts';
@@ -10,6 +10,7 @@ import { journey } from './travel.ts';
 import { checkAlbum } from './album.ts';
 import { checkGoals } from './goals.ts';
 import { closeWorld } from './world.ts';
+import { closeFeasts } from './feasts.ts';
 import { dailyEvents } from './events.ts';
 import { closeSteward } from './steward.ts';
 import { updateScore } from './score.ts';
@@ -62,7 +63,7 @@ export function schoolMeditation(s: GameState): number {
   const r = f.building * (levelOf(s, 'meditationHall') + levelOf(s, 'stoneGarden') + Math.max(0, levelOf(s, 'tower') - 1))
     + f.prime * spell(s, 'prime') + f.enlightened * s.mages.filter((m) => m.enlightened).length + (archmage(s)?.done.includes('lead') ? f.lead : 0)
     + (s.mages.some((m) => m.done.includes('stargaze')) ? B.advanced.stars * (1 + levelOf(s, 'observatory')) : 0);
-  return Math.min(f.rMax, r + boon(s, 'deeds') + perk(s, 'meditationHall', 'calm') + Math.min(B.charm.calmMax, charm(s) * B.charm.calm));
+  return Math.min(f.rMax, r + boon(s, 'deeds') + favor(s, 'calm') + perk(s, 'meditationHall', 'calm') + Math.min(B.charm.calmMax, charm(s) * B.charm.calm));
 }
 export function focusStep(focus: number, meditations: number): number {
   const f = B.focus;
@@ -88,7 +89,8 @@ function focus(s: GameState): void {
 }
 
 function health(s: GameState, m: Mage, fed: boolean): void {
-  const h = B.health, day = dayOf(s), max = maxHealth(m, day);
+  // El tope es el de mañana: quien cumple años no amanece por encima de él.
+  const h = B.health, day = dayOf(s), max = maxHealth(m, day + 1);
   if (!m.trip && s.mages.length > beds(s)) m.health -= h.crowded;
   if (seasonOf(day) === 'winter' && !levelOf(s, 'hearth')) m.health -= h.coldWinter * REGIONS[s.region]!.cold;
   if (seasonOf(day) === 'winter' && m.robeUntil <= day) m.health--;
@@ -177,7 +179,7 @@ function calendar(s: GameState): void {
     if (m.robeUntil <= day && take(s, 'robe', 1)) m.robeUntil = day + B.school.robeDays;
   }
   s.villagers = v.base + authority(s) * v.presence + charm(s) * B.charm.villagers;
-  if (day % 7 === 0 && day > 0) s.gold += Math.round(s.villagers * v.tax * (1 + 0.1 * spell(s, 'offering')) * (s.tithePenaltyUntil > day ? 0 : 1));
+  if (day % 7 === 0 && day > 0) s.gold += Math.round(s.villagers * v.tax * (1 + 0.1 * spell(s, 'offering')) * (1 + favor(s, 'tithe')) * (s.tithePenaltyUntil > day ? 0 : 1));
   if (day % MONTH === MONTH - 1) monthly(s);
   if (s.successionBy !== null && day >= s.successionBy) {
     const heir = s.mages.filter((m) => m.rank === 'mage').sort((a, b) => b.skills.presence - a.skills.presence)[0] ?? s.mages[0];
@@ -225,6 +227,7 @@ export function closeDay(s: GameState): void {
   closePersona(s);
   closeWorld(s);
   dailyEvents(s);
+  closeFeasts(s);
   updateScore(s);
   const study = perk(s, 'refectory', 'study');
   if (study) for (const m of s.mages) if (!m.trip) {

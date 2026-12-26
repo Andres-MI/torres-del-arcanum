@@ -35,6 +35,7 @@ export const GOALS: Record<string, Def> = {
   herd: { term: 1, offer: (s) => when(levelOf(s, 'pens') > 0, ...['emberHen', 'mistGoose', 'mossGoat', 'stoneOx', 'lunarMoth'].filter((k) => adults(s, k) < 6).map((arg) => ({ arg, target: arg === 'stoneOx' ? 4 : 8 }))), now: (s, g) => adults(s, g.arg!) },
   friend: { term: 1, offer: (s) => when(!s.rivals.some((r) => r.region === s.region && r.attitude >= 70), { target: 70 }), now: (s) => Math.floor(Math.max(0, ...s.rivals.filter((r) => r.region === s.region).map((r) => r.attitude))) },
   skill: { term: 1, offer: (s) => (['vigor', 'dexterity', 'talent', 'erudition', 'presence'] as Skill[]).filter((k) => best(s, k) < 85).map((arg) => ({ arg, target: Math.max(50, next(best(s, arg) + 4, 5)) })), now: (s, g) => Math.floor(best(s, g.arg as Skill)) },
+  feast: { term: 1, since: true, offer: () => [{ target: 1 }], now: count('feast.done') },
   improve: { term: 1, offer: (s) => when(s.gold > 6000 && improved(s) < 12, { target: improved(s) + 1 }), now: improved },
   adorn: { term: 1, offer: (s) => when(decorated(s) < 20, { target: decorated(s) + 3 }), now: decorated },
   level: { term: 2, offer: (s) => when(s.schoolLevel < 4, { target: s.schoolLevel + 1 }), now: (s) => s.schoolLevel },

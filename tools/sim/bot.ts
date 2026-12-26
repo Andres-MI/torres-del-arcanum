@@ -3,6 +3,7 @@ import type { Command, GameState, Mage, Specialty, Task } from '../../src/shared
 import { apply, buildCost, needsSite, studyError } from '../../src/engine/game.ts';
 import { archmage, dayOf, freeSites, hasBook, levelOf, penRoom, room, seasonOf, usable } from '../../src/engine/core.ts';
 import { canCopy, mustTravel } from '../../src/engine/tasks.ts';
+import { FEASTS } from '../../src/engine/feasts.ts';
 import { packFor, travelError } from '../../src/engine/travel.ts';
 import { canStand, holders, isMaster, offersOf } from '../../src/engine/world.ts';
 import { dietOf } from '../../src/engine/daily.ts';
@@ -15,6 +16,7 @@ const WANT = ['architecture:1', 'prime:1', 'prime:2', 'growth:1', 'healing:1', '
 export function play(s: GameState): void {
   const day = dayOf(s), did = (c: Command) => apply(s, c).ok;
   if (s.event) for (const o of [0, 1]) if (did({ type: 'resolveEvent', option: o })) break;
+  if (s.feast && !s.feast.choice && s.gold > 1500) for (const o of Object.keys(FEASTS[s.feast.id]!.options)) if (did({ type: 'celebrate', option: o })) break;
   if (s.successionBy !== null) {
     const heir = s.mages.filter((m) => m.rank === 'mage').sort((a, b) => b.skills.presence - a.skills.presence)[0];
     if (heir && did({ type: 'chooseArchmage', mageId: heir.id })) did({ type: 'setSchedule', mageIds: [heir.id], schedule: [{ kind: 'lead' }, { kind: 'lead' }, MED, MED] });

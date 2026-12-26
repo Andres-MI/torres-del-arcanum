@@ -5,7 +5,7 @@ import { B } from '../../engine/data.ts';
 import { TERM, goalText, prizeText } from '../es.ts';
 
 /** Pantalla donde se avanza en cada meta. Las que no están aquí se cumplen en Obras. */
-const WHERE: Record<string, Tab> = { tasks: 'mages', make: 'mages', mana: 'mages', healthy: 'mages', skill: 'mages', enlighten: 'mages', people: 'mages', harvest: 'land', herd: 'land', pantry: 'stores', visit: 'world', trade: 'world', friend: 'world', magister: 'world', level: 'world', copy: 'library', books: 'library', rare: 'library' };
+const WHERE: Record<string, Tab> = { tasks: 'mages', make: 'mages', mana: 'mages', healthy: 'mages', skill: 'mages', enlighten: 'mages', people: 'mages', harvest: 'land', herd: 'land', pantry: 'stores', visit: 'world', trade: 'world', friend: 'world', magister: 'world', level: 'world', feast: 'home', copy: 'library', books: 'library', rare: 'library' };
 
 /** Tablero de metas: tres a la vez, sin plazo. */
 export function Goals({ s, act, go }: Pick<Game, 's' | 'act' | 'go'>) {
